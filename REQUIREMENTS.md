@@ -95,6 +95,7 @@ The user's salary structure. Every amount is typed in by the user; 0 means not s
 - LND-3 Preview controls are real buttons and inputs with labels. Tabs are a radiogroup. Esc clears a date range.
 - LND-4 Reduced motion is honoured. Layout works from 375 px up.
 - LND-6 Scroll effects (progress line, glass header, hero entrance, laptop tilt, reveals) use transform and opacity only, run once or follow scroll, and are flattened when the user prefers reduced motion.
+- LND-7 Hero and closing CTAs read "Get started" and go to `/login`. No Google button on the landing page.
 - LND-5 No claim on the page that the app cannot back up (no counts, no testimonials).
 
 
@@ -137,7 +138,7 @@ The user's salary structure. Every amount is typed in by the user; 0 means not s
 ### Accessibility (A11Y)
 - A11Y-1 Contrast ≥ 4.5:1 for text, ≥ 3:1 for control edges.
 - A11Y-2 Full keyboard operation; visible focus ring; dialogs trap focus and close on Esc.
-- A11Y-3 `prefers-reduced-motion`: movement removed, opacity kept. Custom cursor and ripples off.
+- A11Y-3 `prefers-reduced-motion`: movement removed, opacity kept. Click ripples off.
 - A11Y-4 Custom scrollbar never removes keyboard or wheel scrolling.
 - A11Y-5 Touch targets ≥ 44 px on coarse pointers.
 - A11Y-6 Status is never colour-only: each status has an icon and a label.

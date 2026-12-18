@@ -7,10 +7,11 @@ import { Segmented } from "@/components/ui/Segmented";
 import { ColorPicker } from "@/components/ui/ColorPicker";
 import { chipStyle } from "@/lib/palette";
 import { cn, uid } from "@/lib/client/util";
+import { useMedia } from "@/lib/client/useMedia";
+import { DesktopWindow, WorkSheet, type Tab } from "./DesktopDemo";
 
 // Everything here is local state. No API calls, nothing is saved, no account needed.
 
-type Tab = "tasks" | "calendar" | "work";
 type Status = "todo" | "doing" | "done";
 type DemoTask = { id: string; title: string; status: Status; color: string | null; due?: string };
 type DemoEvent = { id: string; title: string; from: string; to: string; color: string | null; acc: number };
@@ -40,7 +41,8 @@ const GRID = Array.from({ length: 42 }, (_, i) => iso(new Date(2026, 10, 30 + i)
 const short = (d: string) => parse(d).toLocaleDateString("en", { weekday: "short", day: "numeric", month: "short" });
 
 export function Demo() {
-  const [tab, setTab] = useState<Tab>("tasks");
+  const wide = useMedia("(min-width: 768px)");
+  const [tab, setTab] = useState<Tab>("work");
   const [tasks, setTasks] = useState(TASKS0);
   const [events, setEvents] = useState(EVENTS0);
   const [range, setRange] = useState<{ from: string; to: string | null } | null>(null);
@@ -48,46 +50,65 @@ export function Demo() {
   const [title, setTitle] = useState("");
   const [note, setNote] = useState("");
 
+  const panes = (
+    <AnimatePresence mode="wait" initial={false}>
+      <motion.div key={tab} className={wide ? "h-full" : undefined} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.16, ease: [0.23, 1, 0.32, 1] }}>
+        {tab === "tasks" && <Page wide={wide} title="Tasks"><TasksPane tasks={tasks} setTasks={setTasks} /></Page>}
+        {tab === "calendar" && (
+          <Page wide={wide} title="Calendar">
+            <CalendarPane events={events} range={range} setRange={setRange} color={color} setColor={setColor} title={title} setTitle={setTitle} note={note}
+              addEvent={() => {
+                if (!range) return;
+                const to = range.to ?? range.from;
+                const [a, b] = range.from <= to ? [range.from, to] : [to, range.from];
+                setEvents((e) => [...e, { id: uid(), title: title.trim() || "New event", from: a, to: b, color, acc: 1 }]);
+                setNote("Event added to the grid");
+                setRange(null); setTitle("");
+              }}
+              addTask={() => {
+                if (!range) return;
+                const to = range.to ?? range.from;
+                const end = range.from <= to ? to : range.from;
+                setTasks((t) => [{ id: uid(), title: title.trim() || "New task", status: "todo", color, due: `Due ${short(end)}` }, ...t]);
+                setNote("Task added. Open the Tasks tab to see it");
+                setRange(null); setTitle("");
+              }}
+            />
+          </Page>
+        )}
+        {tab === "work" && (wide ? <WorkSheet /> : <WorkPane />)}
+      </motion.div>
+    </AnimatePresence>
+  );
+
   return (
     <MotionConfig reducedMotion="user">
-      <div className="overflow-hidden bg-surface md:rounded-md">
-        <div className="flex flex-col gap-2 px-3 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-6">
-          <Segmented<Tab> label="Preview page" value={tab} onChange={setTab} className="sm:w-80" options={[{ value: "tasks", label: "Tasks" }, { value: "calendar", label: "Calendar" }, { value: "work", label: "Work" }]} />
-          <p className="flex items-center gap-2 px-1 text-xs text-text-3">
-            <span className="size-2 rounded-full bg-accent" aria-hidden />
-            Interactive. Click anything, nothing is saved
-          </p>
+      {wide ? (
+        <DesktopWindow tab={tab} setTab={setTab}>{panes}</DesktopWindow>
+      ) : (
+        <div className="overflow-hidden bg-surface">
+          <div className="flex flex-col gap-2 px-3 py-3">
+            <Segmented<Tab> label="Preview page" value={tab} onChange={setTab} options={[{ value: "tasks", label: "Tasks" }, { value: "calendar", label: "Calendar" }, { value: "work", label: "Work" }]} />
+            <p className="flex items-center gap-2 px-1 text-xs text-text-3">
+              <span className="size-2 rounded-full bg-accent" aria-hidden />
+              Interactive. Click anything, nothing is saved
+            </p>
+          </div>
+          <div className="min-h-[460px] bg-page/60 p-3">{panes}</div>
         </div>
-        <div className="min-h-[460px] bg-page/60 p-3 sm:p-6">
-          <AnimatePresence mode="wait" initial={false}>
-            <motion.div key={tab} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.16, ease: [0.23, 1, 0.32, 1] }}>
-              {tab === "tasks" && <TasksPane tasks={tasks} setTasks={setTasks} />}
-              {tab === "calendar" && (
-                <CalendarPane events={events} range={range} setRange={setRange} color={color} setColor={setColor} title={title} setTitle={setTitle} note={note}
-                  addEvent={() => {
-                    if (!range) return;
-                    const to = range.to ?? range.from;
-                    const [a, b] = range.from <= to ? [range.from, to] : [to, range.from];
-                    setEvents((e) => [...e, { id: uid(), title: title.trim() || "New event", from: a, to: b, color, acc: 1 }]);
-                    setNote("Event added to the grid");
-                    setRange(null); setTitle("");
-                  }}
-                  addTask={() => {
-                    if (!range) return;
-                    const to = range.to ?? range.from;
-                    const end = range.from <= to ? to : range.from;
-                    setTasks((t) => [{ id: uid(), title: title.trim() || "New task", status: "todo", color, due: `Due ${short(end)}` }, ...t]);
-                    setNote("Task added. Open the Tasks tab to see it");
-                    setRange(null); setTitle("");
-                  }}
-                />
-              )}
-              {tab === "work" && <WorkPane />}
-            </motion.div>
-          </AnimatePresence>
-        </div>
-      </div>
+      )}
     </MotionConfig>
+  );
+}
+
+/** On the laptop screen each page gets the app's own title row; on the phone the panes stand alone. */
+function Page({ wide, title, children }: { wide: boolean; title: string; children: React.ReactNode }) {
+  if (!wide) return <>{children}</>;
+  return (
+    <div className="h-full overflow-y-auto px-8 pt-6 pb-6 no-scrollbar">
+      <h2 className="mb-4 text-2xl font-semibold tracking-[-0.02em]">{title}</h2>
+      {children}
+    </div>
   );
 }
 

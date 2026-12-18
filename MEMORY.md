@@ -40,8 +40,8 @@ Original call: light only. Owner then asked for a dark/light switch in Settings.
 ### D-010 Accent is vermilion, the hanko seal (2026-12-18)
 Ties the visual world (planner, ledger, stamp) to the Work sheet. One accent only. The seal now holds a check mark (see D-019).
 
-### D-011 Custom cursor despite taste guidance (2026-12-18)
-design-taste skill bans custom cursors. The owner asked for one explicitly, so it ships, but: fine pointer only, hidden over text inputs, off under reduced motion, never hides focus rings.
+### D-011 Custom cursor — REMOVED (2026-12-18)
+Shipped at the owner's first request, then removed at their later request. Native cursor everywhere. Click ripple (ClickFX) stays.
 
 ### D-012 `motion` only, no GSAP (2026-12-18)
 Owner asked for `motion`. Mixing GSAP and Motion in one tree is a known source of conflicts.
@@ -121,4 +121,5 @@ Scope read: OAuth start/callback (state cookie, add vs login), session JWT, CSRF
 - Open (Low): disconnecting an account does not revoke the Google refresh token.
 - Open (Low): invalid ids in `/api/tasks/[id]` return 500 (CastError), not 400.
 - 2026-12-18 landing (`/`, `components/landing`): public route, reads the session only to redirect; the preview sends no requests and stores nothing; no new input reaches a server. No finding.
+- 2026-12-18 landing rework (laptop frame, desktop demo, nav, cursor removal, hero CTA to /login, `suppressHydrationWarning` on body for extension-injected attributes): front-end only, no new server input, no new network call, no dangerouslySetInnerHTML. No finding.
 - Not covered: real Google flows, deployed headers/proxy behaviour, IDOR with two real users (dev login makes one user).

@@ -4,7 +4,6 @@ import { usePathname } from "next/navigation";
 import { MotionConfig, motion } from "motion/react";
 import { Icon, type IconName } from "@/components/ui/Icon";
 import { Toaster } from "@/components/ui/Toast";
-import { Cursor } from "@/components/fx/Cursor";
 import { ClickFX } from "@/components/fx/ClickFX";
 import { useMe } from "@/lib/client/api";
 import { cn } from "@/lib/client/util";
@@ -75,7 +74,6 @@ export function Shell({ children }: { children: React.ReactNode }) {
   const path = usePathname();
   return (
     <MotionConfig reducedMotion="user">
-      <Cursor />
       <ClickFX />
       <Sidebar path={path} />
       <main className="min-h-dvh px-4 pt-6 pb-32 md:ml-60 md:px-8 md:pt-8 md:pb-12">{children}</main>

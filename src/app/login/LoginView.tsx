@@ -6,7 +6,6 @@ import { motion } from "motion/react";
 import { Logo } from "@/components/ui/Logo";
 import { Icon } from "@/components/ui/Icon";
 import { Button } from "@/components/ui/Button";
-import { Cursor } from "@/components/fx/Cursor";
 import { ClickFX } from "@/components/fx/ClickFX";
 import { api } from "@/lib/client/api";
 import { GoogleG as G } from "@/components/landing/GoogleG";
@@ -32,7 +31,6 @@ export function LoginView({ googleOn, devLogin, error }: { googleOn: boolean; de
   const msg = error ?? devErr;
   return (
     <main className="grid min-h-dvh lg:grid-cols-[600px_minmax(0,1fr)]">
-      <Cursor />
       <ClickFX />
       <section className="flex min-h-dvh flex-col justify-between px-6 pt-16 pb-10 sm:px-16 lg:px-24 lg:py-16">
         <Logo size={32} />

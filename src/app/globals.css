@@ -162,8 +162,6 @@ input, textarea { caret-color: var(--accent); }
 .no-native-scroll { scrollbar-width: none; }
 .no-native-scroll::-webkit-scrollbar { display: none; }
 
-/* Custom cursor (fine pointers only; Cursor sets .has-cursor) */
-.has-cursor, .has-cursor *:not(input):not(textarea):not(select):not([contenteditable]) { cursor: none !important; }
 
 /* Press feedback */
 .press { transition: transform 120ms var(--ease-out), background-color 120ms ease, opacity 120ms ease; }

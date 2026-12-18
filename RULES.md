@@ -30,7 +30,7 @@ For humans and AI agents working in this repo.
 - Every interactive element: hover, focus-visible, active, disabled. Every data view: loading (skeleton), empty, error.
 - Status and day kind are never colour-only.
 - Motion follows DESIGN.md section 8. Wrap new animated trees in the shared `MotionConfig` so reduced motion applies.
-- Respect `(hover: hover) and (pointer: fine)` for hover effects and the custom cursor.
+- Respect `(hover: hover) and (pointer: fine)` for hover effects.
 - Use `<Scroll>` for scrolling regions. Do not ship a browser-default scrollbar in app chrome.
 - Text over 70 characters per line gets a measure limit.
 

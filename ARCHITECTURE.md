@@ -32,8 +32,8 @@ Server components (shell, login)
 ```
 src/
   app/
-    layout.tsx            fonts, providers, cursor, effects
-    globals.css           tokens, scrollbars, cursor, effects
+    layout.tsx            fonts, providers, effects
+    globals.css           tokens, scrollbars, effects
     page.tsx              redirect → /tasks or /login
     login/page.tsx
     (app)/layout.tsx      auth gate + Shell
@@ -114,7 +114,7 @@ WorkDay   { _id, userId*, date (YYYY-MM-DD), kind, leaveType? (official|unoffici
 - Pages are client components using SWR keys: `/api/tasks`, `/api/events?from&to`, `/api/work?month=`, `/api/accounts`.
 - Mutations call the API, then `mutate` the key. Task status drags update optimistically.
 - `<Scroll>` wraps scrolling regions and draws its own thumb.
-- `<CursorFx>` and `<ClickFx>` mount once in the root layout.
+- `<ClickFx>` mounts once in the root layout.
 
 ## Error handling
 - API returns `{ error: { code, message } }` with a real HTTP status.

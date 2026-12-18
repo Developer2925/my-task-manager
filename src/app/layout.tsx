@@ -17,7 +17,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const theme = t === "light" || t === "dark" ? t : "system";
   return (
     <html lang="en" data-theme={theme} className={`${sans.variable} ${mono.variable}`} suppressHydrationWarning>
-      <body>{children}</body>
+      <body suppressHydrationWarning>{children}</body>
     </html>
   );
 }

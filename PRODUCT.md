@@ -38,7 +38,7 @@ Product (Operate mode). The screen serves a task, not a pitch. Speed, scanabilit
 3. **Google is the source of truth for events.** The app never keeps a second copy of calendar events that can drift.
 4. **Quiet chrome, rich content.** Neutral surfaces. Colour comes from the owner's data (accounts, statuses, hours).
 5. **Motion explains.** Motion confirms an action or shows where something went. It never loops for decoration.
-6. **Keyboard and touch both work.** The custom cursor and effects never replace real focus rings or touch targets.
+6. **Keyboard and touch both work.** The click effects never replace real focus rings or touch targets.
 
 ## Out of scope (v1)
 Multi-user teams, sharing, recurring-event rules editing, attachments, email reminders, native mobile apps, importing a spreadsheet of past work days.

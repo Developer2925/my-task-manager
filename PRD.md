@@ -73,7 +73,7 @@ See PRODUCT.md "Out of scope".
 ### F6 Interface
 - F6.1 Motion for transitions, layout changes, dialogs. Reduced-motion respected.
 - F6.2 Custom scrollbars (built component, not browser default).
-- F6.3 Custom cursor (fine pointers only), native cursor in text fields.
+- F6.3 Removed: custom cursor (native cursor everywhere).
 - F6.4 Click effects: a ring ripple at the pointer, a press-scale on controls.
 - F6.5 Responsive: sidebar on desktop; on mobile a **floating, icon-only pill tab bar with backdrop blur** (no labels, aria-labels instead).
 - F6.6 Cards have no borders; they separate by background step and a soft shadow.

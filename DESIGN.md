@@ -86,7 +86,7 @@ Theme switch lives in **Settings > Appearance**: Light, Dark, System (default Sy
 - Radius: control 8 · card 12 · dialog 16 · pill 999 (chips and the seal only).
 - Shadow (neutral, warm-tinted `hsla(34 20% 10% / a)`): `--sh-1: 0 1px 2px a.08`, `--sh-2: 0 6px 16px -4px a.14`, `--sh-3: 0 16px 40px -12px a.22` (dialogs).
 - **Cards have no borders.** A card separates from the page by a background step (`surface` on `page`) plus Shadow 1. In dark theme the step alone does the work. Hairlines remain only as dividers inside a card or between sidebar and content. Form controls keep their `control-edge` outline (it identifies the control, 3:1). Shadow 2 and 3 are for things that float (menus, dialogs, a dragged card). The floating mobile tab bar uses Shadow 3 plus a backdrop blur (Figma style `Glass/tab bar`).
-- Z layers: content 0, sticky 10, menu 30, dialog 40, toast 50, cursor 100.
+- Z layers: content 0, sticky 10, menu 30, dialog 40, toast 50.
 
 ## 5. Layout
 - Desktop (≥ 1024): 232 px sidebar, fluid content, max 1440. Sidebar: brand, nav (Today, Tasks, Calendar, Work), account switcher, archive, settings.
@@ -133,7 +133,7 @@ Range cells tint `accent-tint`; the two end dates get a 2px accent ring. A selec
 
 ### Landing
 Left-aligned, no centred hero. Headline 60/34 px, weight 600, tracking -0.03em. The preview window (surface, Shadow 3, radius 16, no border) follows the hero on the same grid, 1120 wide at most. Window bar: segmented Tasks / Calendar / Work on the left, "Interactive. Click anything, nothing is saved" with an accent dot on the right. Features: a title column (380) and four hairline-divided rows, no cards. Closing band uses the hover surface, radius 16. Figma: sections `Landing / Desktop` and `Landing / Mobile`.
-The preview sits inside a MacBook from md up: dark lid (radius 22, 20 px side bezel, camera dot), screen radius 8, silver base 14 px high with a notch, wider than the lid. Below md the device is an iPhone instead: 335 wide, 10 px dark bezel, radius 46, Dynamic Island, status bar (9:41), home indicator. The screen is 560 high and scrolls inside with no visible scrollbar, so the demo keeps its real size.
+The nav is full viewport width (content on the 1440 grid), blurred surface once scrolled, no border or shadow. The preview sits inside a MacBook Air 13 in (1240 x 741) from md up: dark lid 1120 x 721 (top radius 24, camera dot), a 16:10 screen 1080 x 675 with radius 16, and a flared silver deck 20 px high, 1240 wide at the front and 1160 at the hinge, so it runs wider than the lid as seen from above. The whole laptop is drawn at that size and scaled to the column width (never up). The screen shows the real app laid out at 1500 x 860 and scaled .72: window bar 56, then sidebar 232 plus main (Work sheet by default: month stats, hours chart against last month, ledger, day panel). The hero CTA is a plain "Get started" button to /login; the Google button lives on the login screen only. Below md the device is an iPhone instead: 335 wide, 10 px dark bezel, radius 46, Dynamic Island, status bar (9:41), home indicator. The screen is 560 high and scrolls inside with no visible scrollbar, so the demo keeps its real size.
 Scroll motion (ease-out `cubic-bezier(.23,1,.32,1)`, all off or flat under reduced motion): accent progress line on top; header turns into blurred glass after 8 px; hero staggers in on load (70 ms steps); the laptop tilts from 22° to flat, scales .94 to 1 and rises 40 px as it enters; feature rows and the closing band fade up once; the features title sticks on lg.
 
 
@@ -149,7 +149,6 @@ Bottom-centre desktop, above nav on mobile. Auto-dismiss 4 s. `aria-live="polite
 ## 7. Browser surfaces
 - Selection: `a-200` background, `n-900` text. Caret: `a-500`.
 - **Scrollbars:** `<Scroll>` component draws its own overlay track and thumb (6 px, grows to 10 px on hover or drag, fades after 900 ms idle). A global CSS fallback styles `::-webkit-scrollbar` and `scrollbar-color` for textareas and native regions.
-- **Cursor:** fine pointers only. A 6 px ink dot follows the pointer 1:1. A 28 px ring follows with a spring. Over links and buttons the ring grows to 40 px and takes `a-500`. Over text inputs both hide and the native I-beam shows. Off for reduced motion and coarse pointers.
 - **Click effects:** on `pointerdown`, a ring expands from 0 to 56 px at the pointer while fading (320 ms, `a-500` at 35 %). Controls also press-scale.
 
 ## 8. Motion tokens
