@@ -72,7 +72,7 @@ export function WorkView() {
 
   return (
     <div className="mx-auto flex max-w-[1400px] flex-col gap-4">
-      <header className="flex flex-wrap items-center gap-2">
+      <header className="page-head flex flex-wrap items-center gap-2">
         <h1 className="mr-2 text-2xl leading-[30px] font-semibold">Work sheet</h1>
         <IconButton label="Previous month" onClick={() => setMonth(shiftMonth(m, -1))}><Icon name="left" /></IconButton>
         <span className="min-w-32 text-center text-sm font-semibold">{label}</span>
@@ -120,7 +120,7 @@ export function WorkView() {
             </Scroll>
           </section>
         </div>
-        {wide && <aside className="h-fit rounded-card bg-surface p-4 shadow-1 lg:sticky lg:top-6" aria-label="Day details">{panel}</aside>}
+        {wide && <aside className="h-fit rounded-card bg-surface p-4 shadow-1 lg:sticky lg:top-20" aria-label="Day details">{panel}</aside>}
       </div>
       {!wide && <Dialog open={sel !== null} onClose={() => setSel(null)} title="Day details">{panel}</Dialog>}
     </div>

@@ -46,7 +46,7 @@ export function SettingsView() {
   const exp = (k: string, f: string, month?: boolean) => <a key={k + f} href={`/api/export?kind=${k}&format=${f}${month ? `&month=${new Date().toISOString().slice(0, 7)}` : ""}`} className="press inline-flex h-9 items-center rounded-control border border-edge bg-surface px-4 text-sm font-medium whitespace-nowrap hover:bg-hover">Export {f.toUpperCase()}</a>;
   return (
     <div className="mx-auto flex max-w-[1180px] flex-col gap-4">
-      <h1 className="text-2xl leading-[30px] font-semibold">Settings</h1>
+      <header className="page-head"><h1 className="text-2xl leading-[30px] font-semibold">Settings</h1></header>
       {err && <p role="alert" className="rounded-control bg-accent-tint px-3 py-2 text-sm text-accent-text">{err}</p>}
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_380px]">
         <div className="flex min-w-0 flex-col gap-4">

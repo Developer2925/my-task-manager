@@ -138,7 +138,7 @@ export function CalendarView() {
 
   return (
     <div className="mx-auto flex max-w-[1400px] flex-col gap-4">
-      <header className="flex flex-wrap items-center gap-2">
+      <header className="page-head flex flex-wrap items-center gap-2">
         <h1 className="mr-2 text-2xl leading-[30px] font-semibold">Calendar</h1>
         <Button onClick={() => goto(today)}>Today</Button>
         <div className="flex"><IconButton label="Previous" onClick={() => shift(-1)}><Icon name="left" /></IconButton><IconButton label="Next" onClick={() => shift(1)}><Icon name="right" /></IconButton></div>

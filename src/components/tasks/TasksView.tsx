@@ -104,7 +104,7 @@ export function TasksView({ startArchived = false }: { startArchived?: boolean }
 
   return (
     <div className="mx-auto flex max-w-[1400px] flex-col gap-4">
-      <header className="flex flex-wrap items-center justify-between gap-3">
+      <header className="page-head flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl leading-[30px] font-semibold">{archived ? "Archive" : "Tasks"}</h1>
         <div className="flex items-center gap-2">
           <div className="relative hidden h-9 w-[220px] items-center gap-2 rounded-control border border-edge bg-surface px-3 md:flex">
