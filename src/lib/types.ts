@@ -1,5 +1,6 @@
 // Shapes the browser receives from /api. Kept free of server imports.
 import type { DayKind, LeaveType, PayCfg } from "./hours";
+import type { ReasonId } from "./completion";
 
 export type Status = "todo" | "doing" | "blocked" | "done";
 export type Priority = "low" | "normal" | "high";
@@ -72,6 +73,9 @@ export interface TaskView {
   order: number;
   schedule?: Schedule | null;
   color?: string | null;
+  completion?: number | null;
+  reason?: ReasonId | null;
+  reasonNote?: string;
 }
 export interface WorkDayView {
   date: string;

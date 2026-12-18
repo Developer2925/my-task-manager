@@ -11,15 +11,18 @@ import { workedMin } from "@/lib/hours";
 import { useMedia } from "@/lib/client/useMedia";
 import { parseQuick } from "@/lib/quickadd";
 import { TaskDialog } from "./TaskDialog";
+import { useCompleter } from "./Completion";
+import { reasonLabel } from "@/lib/completion";
 import type { Status, TaskView } from "@/lib/types";
 
 const NEXT: Record<Status, Status> = { todo: "doing", doing: "done", blocked: "doing", done: "todo" };
 const short = (d: string) => new Date(`${d}T00:00`).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
 
-function Row({ t, today, onOpen }: { t: TaskView; today: string; onOpen: () => void }) {
+function Row({ t, today, onOpen, onDone }: { t: TaskView; today: string; onOpen: () => void; onDone: (t: TaskView) => void }) {
   const late = !!t.due && t.due < today && t.status !== "done";
   const when = t.due && t.due !== today ? short(t.due) : t.dueTime ?? "";
   async function advance() {
+    if (NEXT[t.status] === "done") return onDone(t);
     await api(`/api/tasks/${t._id}`, "PATCH", { status: NEXT[t.status] });
     await refresh("/api/tasks");
   }
@@ -29,6 +32,7 @@ function Row({ t, today, onOpen }: { t: TaskView; today: string; onOpen: () => v
         <Icon name={t.status === "done" ? "st-done" : t.status === "doing" ? "st-doing" : "st-todo"} size={16} />
       </button>
       <button type="button" onClick={onOpen} className={cn("min-w-0 flex-1 truncate text-left text-sm", t.status === "done" ? "text-text-3" : "text-text")}>{t.title}</button>
+      {t.status === "done" && t.completion != null && t.completion < 100 && <span className="mono shrink-0 text-xs text-text-2" title={reasonLabel(t.reason)}>{t.completion}%</span>}
       <span className={cn("mono shrink-0 text-xs", late ? "text-accent-text" : "text-text-2")}>{when}</span>
       {t.labels[0] && <span className="shrink-0 rounded-full bg-hover px-2 py-1 text-xs leading-4 font-medium text-text-2">{t.labels[0]}</span>}
       {t.color && <span className="size-2 shrink-0 rounded-full" style={{ background: `var(--ev-${t.color})` }} />}
@@ -43,6 +47,7 @@ export function TodayView() {
   const { data: t } = useTasks();
   const { data: ev } = useEvents(today, today, !!me);
   const { data: w } = useWork(monthOf(today));
+  const { node: completer, complete } = useCompleter();
   const [edit, setEdit] = useState<TaskView | null>(null);
   const [open, setOpen] = useState(false);
   const [quick, setQuick] = useState("");
@@ -83,7 +88,7 @@ export function TodayView() {
   const group = (title: string, list: TaskView[], tone = "text-text") => list.length > 0 && (
     <section aria-label={title}>
       <h2 className="flex items-center gap-2 px-4 pt-3 pb-2 text-sm font-medium"><span className={tone}>{title}</span><span className="mono text-xs font-normal text-text-3">{list.length}</span></h2>
-      <ul>{list.map((x) => <Row key={x._id} t={x} today={today} onOpen={() => openTask(x)} />)}</ul>
+      <ul>{list.map((x) => <Row key={x._id} t={x} today={today} onOpen={() => openTask(x)} onDone={complete} />)}</ul>
     </section>
   );
   const empty = !late.length && !due.length && !doneToday.length && !upcoming.length;
@@ -94,7 +99,7 @@ export function TodayView() {
         <div className="flex flex-wrap items-end gap-x-4"><h1 className="text-2xl leading-[30px] font-semibold">Today</h1><p className="text-sm text-text-2">{label}</p></div>
         <Button variant="primary" onClick={() => openTask(null)}>New task</Button>
       </header>
-      <form onSubmit={add} className="flex h-11 items-center gap-3 rounded-card border border-edge bg-surface pr-3 pl-4 focus-within:ring-2 focus-within:ring-ink/30">
+      <form onSubmit={add} className="flex h-11 items-center gap-3 rounded-card border border-edge bg-surface pr-3 pl-4">
         <Icon name="plus" size={16} className="shrink-0 text-text-2" />
         <input aria-label="Quick add" value={quick} onChange={(e) => setQuick(e.target.value)} placeholder={wide ? "Add a task: Call clinic tomorrow 15:00 #work !high" : "Add a task"} className="min-w-0 flex-1 bg-transparent text-sm text-text outline-none placeholder:text-text-3" />
       </form>
@@ -123,6 +128,7 @@ export function TodayView() {
         </aside>
       </div>
       <TaskDialog task={edit} open={open} onClose={() => setOpen(false)} />
+      {completer}
     </div>
   );
 }

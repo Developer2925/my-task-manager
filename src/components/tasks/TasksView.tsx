@@ -13,6 +13,7 @@ import { useMedia } from "@/lib/client/useMedia";
 import { parseQuick } from "@/lib/quickadd";
 import { Dropdown } from "@/components/ui/Dropdown";
 import { TaskCard } from "./TaskCard";
+import { useCompleter } from "./Completion";
 import { TaskDialog, STATUS_LABEL } from "./TaskDialog";
 import type { Priority, Status, TaskView } from "@/lib/types";
 
@@ -34,6 +35,7 @@ export function TasksView({ startArchived = false }: { startArchived?: boolean }
   const [label, setLabel] = useState("all");
   const [sort, setSort] = useState<"manual" | "due">("manual");
   const [col, setCol] = useState<Status>("todo");
+  const { node: completer, complete } = useCompleter();
   const [edit, setEdit] = useState<TaskView | null>(null);
   const [open, setOpen] = useState(false);
   const search = useRef<HTMLInputElement>(null);
@@ -98,7 +100,7 @@ export function TasksView({ startArchived = false }: { startArchived?: boolean }
         </div>
       </header>
       {!archived && (
-        <form onSubmit={add} className="flex h-11 items-center gap-3 rounded-card border border-edge bg-surface pr-3 pl-4 focus-within:ring-2 focus-within:ring-ink/30">
+        <form onSubmit={add} className="flex h-11 items-center gap-3 rounded-card border border-edge bg-surface pr-3 pl-4">
           <Icon name="plus" size={16} className="shrink-0 text-text-2" />
           <input aria-label="Quick add" placeholder={wide ? "Add a task: Call clinic tomorrow 15:00 #work !high" : "Add a task"} value={quick} onChange={(e) => setQuick(e.target.value)} className="min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-text-3" />
           <kbd className="mono hidden rounded-control bg-hover px-2 py-1 text-xs leading-4 text-text-2 md:block">Enter</kbd>
@@ -127,7 +129,7 @@ export function TasksView({ startArchived = false }: { startArchived?: boolean }
                   <button type="button" onClick={() => openTask(null)} aria-label={`Add task to ${STATUS_LABEL[s]}`} className="press ml-auto flex size-6 items-center justify-center rounded-control text-text-2 hover:bg-hover"><Icon name="plus" size={16} /></button>
                 </h2>
                 <Scroll className="md:max-h-[calc(100dvh-16rem)]" innerClass="flex flex-col gap-2 pb-2">
-                  <AnimatePresence initial={false}>{by(s).map((t) => <TaskCard key={t._id} t={t} today={today} onOpen={() => openTask(t)} />)}</AnimatePresence>
+                  <AnimatePresence initial={false}>{by(s).map((t) => <TaskCard key={t._id} t={t} today={today} onOpen={() => openTask(t)} onDone={complete} />)}</AnimatePresence>
                   {!isLoading && by(s).length === 0 && <p className="rounded-card bg-hover px-3 py-6 text-center text-sm text-text-3">{s === "todo" ? "Nothing to do. Add a task above." : s === "done" ? "Finished tasks land here." : "Empty"}</p>}
                 </Scroll>
               </section>
@@ -137,6 +139,7 @@ export function TasksView({ startArchived = false }: { startArchived?: boolean }
       )}
       {!archived && <Button variant="primary" className="fixed inset-x-4 bottom-[calc(108px+env(safe-area-inset-bottom))] z-20 h-12 shadow-2 md:hidden" onClick={() => openTask(null)}>New task</Button>}
       <TaskDialog task={edit} open={open} onClose={() => setOpen(false)} />
+      {completer}
     </div>
   );
 }

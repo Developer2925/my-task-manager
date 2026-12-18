@@ -1,5 +1,6 @@
 import { route, HttpError } from "@/lib/guard";
 import { Task, WorkDay } from "@/lib/models";
+import { reasonLabel } from "@/lib/completion";
 import { toCsv } from "@/lib/csv";
 import { workedMin } from "@/lib/hours";
 import { fmtHM, MONTH_RE } from "@/lib/dates";
@@ -15,8 +16,8 @@ export const GET = route(async (req, { uid }) => {
   if (kind === "tasks") {
     const tasks = await Task.find({ userId: uid }).sort({ order: 1 }).lean();
     if (json) return file("tasks.json", JSON.stringify(tasks, null, 2), "application/json");
-    return file("tasks.csv", toCsv(["title", "status", "priority", "due", "dueTime", "workDate", "labels", "repeat", "notes", "archived"],
-      tasks.map((t) => [t.title, t.status, t.priority, t.due, t.dueTime, t.workDate, t.labels.join(";"), t.repeat, t.notes, t.archivedAt ? "yes" : ""])), "text/csv");
+    return file("tasks.csv", toCsv(["title", "status", "priority", "due", "dueTime", "workDate", "labels", "repeat", "completion", "reason", "reasonNote", "notes", "archived"],
+      tasks.map((t) => [t.title, t.status, t.priority, t.due, t.dueTime, t.workDate, t.labels.join(";"), t.repeat, t.completion, reasonLabel(t.reason), t.reasonNote, t.notes, t.archivedAt ? "yes" : ""])), "text/csv");
   }
   if (kind === "work") {
     const month = q.get("month") ?? "";

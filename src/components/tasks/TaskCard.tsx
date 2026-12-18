@@ -4,6 +4,7 @@ import { Icon } from "@/components/ui/Icon";
 import { api, refresh } from "@/lib/client/api";
 import { cn } from "@/lib/client/util";
 import { STATUS_LABEL } from "./TaskDialog";
+import { reasonLabel } from "@/lib/completion";
 import type { Status, TaskView } from "@/lib/types";
 
 const NEXT: Record<Status, Status> = { todo: "doing", doing: "done", blocked: "doing", done: "todo" };
@@ -16,10 +17,11 @@ export const fmtDue = (t: TaskView, today?: string) => {
   return today && t.due < today && t.status !== "done" ? `Overdue · ${d}` : d;
 };
 
-export function TaskCard({ t, today, onOpen }: { t: TaskView; today: string; onOpen: () => void }) {
+export function TaskCard({ t, today, onOpen, onDone }: { t: TaskView; today: string; onOpen: () => void; onDone: (t: TaskView) => void }) {
   const late = !!t.due && t.due < today && t.status !== "done";
   const done = t.subtasks.filter((s) => s.done).length;
   async function advance() {
+    if (NEXT[t.status] === "done") return onDone(t);
     await api(`/api/tasks/${t._id}`, "PATCH", { status: NEXT[t.status] });
     await refresh("/api/tasks");
   }
@@ -39,6 +41,7 @@ export function TaskCard({ t, today, onOpen }: { t: TaskView; today: string; onO
         {t.schedule && <Icon name="clock" size={16} />}
         {t.color && <span className="size-2 rounded-full" style={{ background: `var(--ev-${t.color})` }} title="Task colour" />}
       </div>
+      {t.status === "done" && t.completion != null && t.completion < 100 && <p className="text-xs leading-4 text-text-2"><span className="mono font-medium">{t.completion}%</span> · {reasonLabel(t.reason)}</p>}
       {t.labels.length > 0 && <div className="flex flex-wrap gap-1">{t.labels.map((l) => <span key={l} className="rounded-full bg-hover px-2 py-1 text-xs leading-4 font-medium text-text-2">{l}</span>)}</div>}
     </motion.div>
   );

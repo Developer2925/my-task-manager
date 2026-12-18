@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { DATE_RE, MONTH_RE, TIME_RE } from "./dates";
 import { EVENT_COLOR_IDS } from "./palette";
+import { REASON_IDS } from "./completion";
 
 const date = z.string().regex(DATE_RE);
 const time = z.string().regex(TIME_RE);
@@ -33,6 +34,9 @@ const taskShape = {
   remindMin: z.number().int().min(0).max(10080).nullable(),
   schedule: schedule.nullable(),
   color: z.enum(EVENT_COLOR_IDS).nullable(),
+  completion: z.number().int().min(0).max(100).nullable(),
+  reason: z.enum(REASON_IDS).nullable(),
+  reasonNote: z.string().max(300),
   order: z.number().finite(),
 };
 

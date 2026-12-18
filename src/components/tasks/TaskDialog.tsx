@@ -12,6 +12,8 @@ import { ColorPicker } from "@/components/ui/ColorPicker";
 import { toast } from "@/components/ui/Toast";
 import { api, refresh, useMe } from "@/lib/client/api";
 import { addDays, endAfterStartDate, endAfterStartTime, todayIn, uid, zoneOf } from "@/lib/client/util";
+import { CompletionFields, doneBody, doneError, doneOf, type Done } from "./Completion";
+import { NEED_REASON } from "@/lib/completion";
 import type { Me, Priority, Repeat, Status, TaskView } from "@/lib/types";
 
 export const STATUS_LABEL: Record<Status, string> = { todo: "To do", doing: "Doing", blocked: "Blocked", done: "Done" };
@@ -20,7 +22,7 @@ const writable = (r: string) => r === "owner" || r === "writer";
 interface Draft {
   title: string; notes: string; status: Status; priority: Priority; due: string; dueTime: string; labels: string;
   subtasks: { id: string; title: string; done: boolean }[]; repeat: Repeat; remindMin: string;
-  color: string | null; sched: boolean; accountId: string; calendarId: string; allDay: boolean; sDate: string; eDate: string; sTime: string; eTime: string;
+  fin: Done; color: string | null; sched: boolean; accountId: string; calendarId: string; allDay: boolean; sDate: string; eDate: string; sTime: string; eTime: string;
 }
 
 const addMin = (t: string, m: number) => {
@@ -39,7 +41,7 @@ function initDraft(me: Me, task: TaskView | null, preset?: Partial<Draft> & { wo
     title: task?.title ?? "", notes: task?.notes ?? "", status: task?.status ?? "todo", priority: task?.priority ?? "normal",
     due: task?.due ?? "", dueTime: task?.dueTime ?? "", labels: (task?.labels ?? []).join(", "), subtasks: task?.subtasks ?? [],
     repeat: task?.repeat ?? "none", remindMin: task?.remindMin != null ? String(task.remindMin) : "",
-    color: task?.color ?? null, sched: !!s, accountId: acc, calendarId: cal, allDay: s?.allDay ?? false,
+    fin: doneOf(task), color: task?.color ?? null, sched: !!s, accountId: acc, calendarId: cal, allDay: s?.allDay ?? false,
     sDate: sd, eDate: s ? (s.allDay ? addDays(s.end.slice(0, 10), -1) : s.end.slice(0, 10)) : sd, sTime: s && !s.allDay ? s.start.slice(11, 16) : task?.dueTime ?? "09:00",
     eTime: s && !s.allDay ? s.end.slice(11, 16) : addMin(task?.dueTime ?? "09:00", 60),
     ...(task ? {} : preset),
@@ -69,12 +71,14 @@ function TaskForm({ me, task, onClose, preset }: { me: Me; task: TaskView | null
   async function save() {
     if (!d) return;
     if (!d.title.trim()) return setErr("Give the task a title.");
+    if (d.status === "done" && doneError(d.fin)) return setErr(doneError(d.fin));
     if (d.sched && (!d.accountId || !d.calendarId)) return setErr("Pick an account and calendar for the event.");
     if (d.sched && (d.eDate < d.sDate || (!d.allDay && `${d.eDate}T${d.eTime}` <= `${d.sDate}T${d.sTime}`))) return setErr("The event must end after it starts.");
     const body = {
       title: d.title.trim(), notes: d.notes, status: d.status, priority: d.priority,
       due: d.due || null, dueTime: d.due && d.dueTime ? d.dueTime : null,
       labels: d.labels.split(",").map((x) => x.trim().toLowerCase()).filter(Boolean).slice(0, 10),
+      ...(d.status === "done" ? doneBody(d.fin) : { completion: null, reason: null, reasonNote: "" }),
       color: d.color, subtasks: d.subtasks.filter((s) => s.title.trim()), repeat: d.repeat, remindMin: d.remindMin === "" ? null : Number(d.remindMin),
       schedule: d.sched
         ? d.allDay
@@ -107,6 +111,7 @@ function TaskForm({ me, task, onClose, preset }: { me: Me; task: TaskView | null
       <form className="flex flex-col gap-4" onSubmit={(e) => { e.preventDefault(); void save(); }}>
         <Field label="Title" error={err && !d.title.trim() ? err : undefined}>{(id) => <Input id={id} value={d.title} onChange={(e) => set("title", e.target.value)} maxLength={300} />}</Field>
         <Segmented label="Status" value={d.status} onChange={(v) => set("status", v)} options={(Object.keys(STATUS_LABEL) as Status[]).map((s) => ({ value: s, label: STATUS_LABEL[s] }))} />
+        {d.status === "done" && <CompletionFields value={d.fin} onChange={(v) => { setD({ ...d, fin: v }); setErr(""); }} error={err === NEED_REASON ? err : undefined} />}
         <div className="grid grid-cols-2 gap-3">
           <Field label="Priority">{(id) => <Dropdown<Priority> id={id} value={d.priority} onChange={(v) => set("priority", v)} options={[{ value: "low", label: "Low" }, { value: "normal", label: "Normal" }, { value: "high", label: "High" }]} />}</Field>
           <Field label="Repeat">{(id) => <Dropdown<Repeat> id={id} value={d.repeat} onChange={(v) => set("repeat", v)} options={[{ value: "none", label: "Does not repeat" }, { value: "daily", label: "Daily" }, { value: "weekdays", label: "Weekdays" }, { value: "weekly", label: "Weekly" }, { value: "monthly", label: "Monthly" }]} />}</Field>
@@ -142,7 +147,7 @@ function TaskForm({ me, task, onClose, preset }: { me: Me; task: TaskView | null
             </div>
           )}
         </div>
-        {err && d.title.trim() && <p role="alert" className="text-sm text-accent-text">{err}</p>}
+        {err && err !== NEED_REASON && d.title.trim() && <p role="alert" className="text-sm text-accent-text">{err}</p>}
         <div className="flex items-center gap-2">
           <Button variant="primary" type="submit" disabled={busy}>{task ? "Save task" : "Create task"}</Button>
           <Button variant="ghost" onClick={onClose}>Cancel</Button>

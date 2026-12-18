@@ -4,6 +4,7 @@ import { Task, type ITask } from "@/lib/models";
 import { taskCreate } from "@/lib/schemas";
 import { syncSchedule } from "@/lib/taskEvents";
 import { DATE_RE } from "@/lib/dates";
+import { settleCompletion, NEED_REASON } from "@/lib/completion";
 
 export const GET = route(async (req, { uid }) => {
   const q = new URL(req.url).searchParams;
@@ -23,6 +24,9 @@ export const POST = route(async (req, { uid }) => {
   const b = await body(req, taskCreate);
   const { schedule, ...rest } = b;
   const t = new Task({ ...rest, userId: uid, order: b.order ?? Date.now(), doneAt: b.status === "done" ? new Date() : null });
+  const c = settleCompletion(t);
+  if (!c) throw new HttpError(400, NEED_REASON);
+  t.set(c);
   if (schedule) await syncSchedule(uid, t, schedule);
   await t.save();
   return Response.json({ task: t.toJSON() }, { status: 201 });

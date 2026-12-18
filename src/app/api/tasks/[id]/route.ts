@@ -3,6 +3,7 @@ import { Task } from "@/lib/models";
 import { taskPatch } from "@/lib/schemas";
 import { dropEvent, syncSchedule } from "@/lib/taskEvents";
 import { nextDue } from "@/lib/dates";
+import { settleCompletion, NEED_REASON } from "@/lib/completion";
 
 type P = { id: string };
 
@@ -15,6 +16,9 @@ export const PATCH = route<P>(async (req, { uid, params }) => {
   for (const [k, v] of Object.entries(rest)) if (v !== undefined) t.set(k, v);
   if (b.status && b.status !== "done") t.doneAt = null;
   if (b.status === "done" && !wasDone) t.doneAt = new Date();
+  const c = settleCompletion(t);
+  if (!c) throw new HttpError(400, NEED_REASON);
+  t.set(c);
   if (schedule !== undefined || t.schedule?.eventId) await syncSchedule(uid, t, schedule);
   await t.save();
 

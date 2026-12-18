@@ -1,4 +1,5 @@
 import { Schema, model, models, type Model, type SchemaDefinition, type SchemaOptions, type Types } from "mongoose";
+import type { ReasonId } from "../completion";
 
 const oid = Schema.Types.ObjectId;
 // Typed as a loose definition: mongoose 9 literal inference on these nested schemas exhausts the type checker.
@@ -89,6 +90,9 @@ const taskSchema = mk(
     repeat: { type: String, enum: ["none", "daily", "weekdays", "weekly", "monthly"], default: "none" },
     remindMin: Number,
     color: { type: String, default: null },
+    completion: { type: Number, min: 0, max: 100, default: null },
+    reason: { type: String, enum: ["info", "time", "blocked", "approval", "priority", "other"], default: null },
+    reasonNote: { type: String, default: "", maxlength: 300 },
     order: { type: Number, default: 0 },
     schedule: mk(
       {
@@ -195,6 +199,9 @@ export interface ITask {
   repeat: "none" | "daily" | "weekdays" | "weekly" | "monthly";
   remindMin?: number | null;
   color?: string | null;
+  completion?: number | null;
+  reason?: ReasonId | null;
+  reasonNote?: string;
   order: number;
   schedule?: ISchedule | null;
   doneAt?: Date | null;
