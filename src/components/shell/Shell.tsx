@@ -3,6 +3,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { MotionConfig, motion } from "motion/react";
 import { Icon, type IconName } from "@/components/ui/Icon";
+import { Logo } from "@/components/ui/Logo";
 import { Toaster } from "@/components/ui/Toast";
 import { ClickFX } from "@/components/fx/ClickFX";
 import { useMe } from "@/lib/client/api";
@@ -30,7 +31,7 @@ function Sidebar({ path }: { path: string }) {
   const { data: me } = useMe();
   return (
     <aside className="fixed inset-y-0 left-0 hidden w-[232px] flex-col gap-6 border-r border-hairline bg-page px-4 pt-6 pb-4 md:flex">
-      <p className="text-base leading-[22px] font-semibold text-text">My Task Manager</p>
+      <Link href="/today" aria-label="My Task Manager, Today" className="press self-start rounded-control text-text"><Logo size={22} className="gap-2 text-base leading-[22px]" /></Link>
       <nav aria-label="Main" className="flex flex-col gap-1">
         {NAV.filter((n) => n.href !== "/settings").map((n) => <NavItem key={n.href} {...n} on={path.startsWith(n.href)} />)}
       </nav>
