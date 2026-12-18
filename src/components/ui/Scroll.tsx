@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/client/util";
 
 /** Scroll area with its own overlay scrollbar (6 px, 10 px on hover or drag, fades after 900 ms idle). */
-export function Scroll({ children, className, innerClass, startAt }: { children: React.ReactNode; className?: string; innerClass?: string; startAt?: number }) {
+export function Scroll({ children, className, innerClass, startAt, hideBar }: { children: React.ReactNode; className?: string; innerClass?: string; startAt?: number; hideBar?: boolean }) {
   const box = useRef<HTMLDivElement>(null);
   const [thumb, setThumb] = useState({ top: 0, h: 0, show: false });
   const [live, setLive] = useState(false);
@@ -55,7 +55,7 @@ export function Scroll({ children, className, innerClass, startAt }: { children:
   return (
     <div className={cn("group relative min-h-0", className)} onPointerEnter={wake} onPointerMove={wake}>
       <div ref={box} onScroll={() => { measure(); wake(); }} tabIndex={0} className={cn("no-native-scroll h-full max-h-[inherit] overflow-y-auto overscroll-contain", innerClass)}>{children}</div>
-      {thumb.show && (
+      {thumb.show && !hideBar && (
         <div aria-hidden className="pointer-events-none absolute inset-y-1 right-0.5 w-2.5">
           <div
             onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp}

@@ -159,6 +159,9 @@ input, textarea { caret-color: var(--accent); }
 ::-webkit-scrollbar { width: 8px; height: 8px; }
 ::-webkit-scrollbar-thumb { background: var(--edge); border-radius: 999px; border: 2px solid transparent; background-clip: content-box; }
 ::-webkit-scrollbar-track { background: transparent; }
+/* The page itself still scrolls (wheel, trackpad, keys, touch); only its bar is hidden. */
+html { scrollbar-width: none; }
+html::-webkit-scrollbar { display: none; }
 .no-native-scroll { scrollbar-width: none; }
 .no-native-scroll::-webkit-scrollbar { display: none; }
 

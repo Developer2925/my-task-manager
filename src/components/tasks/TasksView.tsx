@@ -36,6 +36,9 @@ export function TasksView({ startArchived = false }: { startArchived?: boolean }
   const [sort, setSort] = useState<"manual" | "due">("manual");
   const [col, setCol] = useState<Status>("todo");
   const { node: completer, complete } = useCompleter();
+  const [drag, setDrag] = useState<string | null>(null);
+  const [over, setOver] = useState<Status | null>(null);
+  const [newIn, setNewIn] = useState<Status | undefined>();
   const [edit, setEdit] = useState<TaskView | null>(null);
   const [open, setOpen] = useState(false);
   const search = useRef<HTMLInputElement>(null);
@@ -82,7 +85,21 @@ export function TasksView({ startArchived = false }: { startArchived?: boolean }
       toast((er as Error).message);
     }
   }
-  const openTask = (t: TaskView | null) => { setEdit(t); setOpen(true); };
+  const openTask = (t: TaskView | null, status?: Status) => { setEdit(t); setNewIn(status); setOpen(true); };
+  // Dropping on Done asks for completion first; any other column just changes status.
+  async function drop(s: Status) {
+    const t = all.find((x) => x._id === drag);
+    setDrag(null);
+    setOver(null);
+    if (!t || t.status === s) return;
+    if (s === "done") return complete(t);
+    try {
+      await api(`/api/tasks/${t._id}`, "PATCH", { status: s });
+      await refresh("/api/tasks");
+    } catch (e) {
+      toast((e as Error).message);
+    }
+  }
   const by = (s: Status) => tasks.filter((t) => t.status === s);
 
   return (
@@ -120,16 +137,23 @@ export function TasksView({ startArchived = false }: { startArchived?: boolean }
               <Dropdown<"manual" | "due"> variant="pill" label="Sort" value={sort} onChange={setSort} options={[{ value: "manual", label: "Sort: manual" }, { value: "due", label: "Sort: due date" }]} />
             </div>
           </div>
-          <div className="grid gap-4 md:grid-cols-4">
+          <div className="grid gap-4 md:-mx-3 md:-mt-2 md:flex md:overflow-x-auto md:px-3 md:pt-2 md:pb-2">
             {COLS.map((s) => (
-              <section key={s} aria-label={STATUS_LABEL[s]} className={`${col === s ? "" : "hidden"} flex min-h-40 flex-col gap-2 md:flex`}>
+              <section
+                key={s}
+                aria-label={STATUS_LABEL[s]}
+                onDragOver={(e) => { if (!drag) return; e.preventDefault(); e.dataTransfer.dropEffect = "move"; setOver(s); }}
+                onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setOver((o) => (o === s ? null : o)); }}
+                onDrop={(e) => { e.preventDefault(); void drop(s); }}
+                className={cn(col === s ? "" : "hidden", "-m-2 flex min-h-40 flex-col gap-2 rounded-card p-2 transition-colors md:flex md:w-[288px] md:shrink-0", drag && over === s && "bg-hover")}
+              >
                 <h2 className="hidden items-center gap-2 px-1 pb-2 md:flex">
                   <span className={cn("inline-flex items-center gap-1 rounded-full px-2 py-1 text-xs leading-4 font-medium", BADGE[s])}><Icon name={ICON[s]} size={16} />{STATUS_LABEL[s]}</span>
                   <span className="mono text-xs font-normal text-text-3">{by(s).length}</span>
-                  <button type="button" onClick={() => openTask(null)} aria-label={`Add task to ${STATUS_LABEL[s]}`} className="press ml-auto flex size-6 items-center justify-center rounded-control text-text-2 hover:bg-hover"><Icon name="plus" size={16} /></button>
+                  <button type="button" onClick={() => openTask(null, s)} aria-label={`Add task to ${STATUS_LABEL[s]}`} className="press ml-auto flex size-6 items-center justify-center rounded-control text-text-2 hover:bg-hover"><Icon name="plus" size={16} /></button>
                 </h2>
-                <Scroll className="md:max-h-[calc(100dvh-16rem)]" innerClass="flex flex-col gap-2 pb-2">
-                  <AnimatePresence initial={false}>{by(s).map((t) => <TaskCard key={t._id} t={t} today={today} onOpen={() => openTask(t)} onDone={complete} />)}</AnimatePresence>
+                <Scroll hideBar className="-mx-3 -mt-2 md:max-h-[calc(100dvh-16rem)]" innerClass="flex flex-col gap-2 px-3 pt-2 pb-5">
+                  <AnimatePresence initial={false}>{by(s).map((t) => <TaskCard key={t._id} t={t} today={today} onOpen={() => openTask(t)} onDone={complete} dragging={drag === t._id} onDragStart={() => setTimeout(() => setDrag(t._id), 0)} onDragEnd={() => { setDrag(null); setOver(null); }} />)}</AnimatePresence>
                   {!isLoading && by(s).length === 0 && <p className="rounded-card bg-hover px-3 py-6 text-center text-sm text-text-3">{s === "todo" ? "Nothing to do. Add a task above." : s === "done" ? "Finished tasks land here." : "Empty"}</p>}
                 </Scroll>
               </section>
@@ -138,7 +162,7 @@ export function TasksView({ startArchived = false }: { startArchived?: boolean }
         </>
       )}
       {!archived && <Button variant="primary" className="fixed inset-x-4 bottom-[calc(108px+env(safe-area-inset-bottom))] z-20 h-12 shadow-2 md:hidden" onClick={() => openTask(null)}>New task</Button>}
-      <TaskDialog task={edit} open={open} onClose={() => setOpen(false)} />
+      <TaskDialog task={edit} open={open} onClose={() => setOpen(false)} preset={newIn ? { status: newIn } : undefined} />
       {completer}
     </div>
   );
