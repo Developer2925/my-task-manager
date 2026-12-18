@@ -1,5 +1,4 @@
 "use client";
-import Link from "next/link";
 import { fmtHM } from "@/lib/dates";
 import { money } from "@/lib/client/util";
 import { roundMoney, type PayCfg, type Summary } from "@/lib/hours";
@@ -10,14 +9,7 @@ export function PayCard({ sum, cfg, monthLabel, asOf }: { sum: Summary; cfg: Pay
   const m = (x: number) => money(roundMoney(x, c), c);
   const p = sum.pay;
   const set = cfg.fixedSalary + cfg.fixedAllowance + cfg.fixedOvertime + cfg.overtime + cfg.night > 0;
-  if (!set)
-    return (
-      <section className="rounded-card bg-surface p-5 shadow-1" aria-label="Pay">
-        <h2 className="font-semibold">Pay</h2>
-        <p className="mt-1 text-sm text-text-2">Type in your salary structure and this month&apos;s pay shows up here.</p>
-        <Link href="/settings#pay" className="press mt-3 inline-flex h-9 items-center gap-2 rounded-control border border-edge px-4 text-sm font-medium hover:bg-hover">Set up pay</Link>
-      </section>
-    );
+  if (!set) return null;
   const rows: { label: string; hours?: string; rate?: string; amount: string; muted?: boolean }[] = [
     { label: "Fixed salary", amount: m(cfg.fixedSalary) },
     ...(cfg.fixedAllowance ? [{ label: "Fixed allowance", amount: m(cfg.fixedAllowance) }] : []),

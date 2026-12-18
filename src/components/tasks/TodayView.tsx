@@ -5,12 +5,36 @@ import { Button } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Icon";
 import { toast } from "@/components/ui/Toast";
 import { api, refresh, useEvents, useMe, useTasks, useWork } from "@/lib/client/api";
-import { nowHM, todayIn } from "@/lib/client/util";
+import { cn, nowHM, todayIn } from "@/lib/client/util";
 import { fmtHM, monthOf } from "@/lib/dates";
 import { workedMin } from "@/lib/hours";
-import { TaskCard } from "./TaskCard";
+import { useMedia } from "@/lib/client/useMedia";
+import { parseQuick } from "@/lib/quickadd";
 import { TaskDialog } from "./TaskDialog";
-import type { TaskView } from "@/lib/types";
+import type { Status, TaskView } from "@/lib/types";
+
+const NEXT: Record<Status, Status> = { todo: "doing", doing: "done", blocked: "doing", done: "todo" };
+const short = (d: string) => new Date(`${d}T00:00`).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
+
+function Row({ t, today, onOpen }: { t: TaskView; today: string; onOpen: () => void }) {
+  const late = !!t.due && t.due < today && t.status !== "done";
+  const when = t.due && t.due !== today ? short(t.due) : t.dueTime ?? "";
+  async function advance() {
+    await api(`/api/tasks/${t._id}`, "PATCH", { status: NEXT[t.status] });
+    await refresh("/api/tasks");
+  }
+  return (
+    <li className="flex h-11 items-center gap-3 px-4">
+      <button type="button" onClick={advance} aria-label={`Mark ${t.title} as ${NEXT[t.status]}`} className="press flex shrink-0 text-text-2">
+        <Icon name={t.status === "done" ? "st-done" : t.status === "doing" ? "st-doing" : "st-todo"} size={16} />
+      </button>
+      <button type="button" onClick={onOpen} className={cn("min-w-0 flex-1 truncate text-left text-sm", t.status === "done" ? "text-text-3" : "text-text")}>{t.title}</button>
+      <span className={cn("mono shrink-0 text-xs", late ? "text-accent-text" : "text-text-2")}>{when}</span>
+      {t.labels[0] && <span className="shrink-0 rounded-full bg-hover px-2 py-1 text-xs leading-4 font-medium text-text-2">{t.labels[0]}</span>}
+      {t.color && <span className="size-2 shrink-0 rounded-full" style={{ background: `var(--ev-${t.color})` }} />}
+    </li>
+  );
+}
 
 export function TodayView() {
   const { data: me } = useMe();
@@ -21,51 +45,83 @@ export function TodayView() {
   const { data: w } = useWork(monthOf(today));
   const [edit, setEdit] = useState<TaskView | null>(null);
   const [open, setOpen] = useState(false);
-  const all = (t?.tasks ?? []).filter((x) => x.status !== "done");
-  const late = all.filter((x) => x.due && x.due < today);
-  const due = all.filter((x) => x.due === today);
-  const doing = all.filter((x) => x.status === "doing" && x.due !== today && !(x.due && x.due < today));
+  const [quick, setQuick] = useState("");
+  const wide = useMedia("(min-width: 768px)");
+  const tasks = t?.tasks ?? [];
+  const live = tasks.filter((x) => x.status !== "done");
+  const late = live.filter((x) => x.due && x.due < today);
+  const due = live.filter((x) => x.due === today);
+  const doneToday = tasks.filter((x) => x.status === "done" && x.due === today);
+  const upcoming = live.filter((x) => x.due && x.due > today);
   const day = w?.days.find((d) => d.date === today);
-  const label = new Date(`${today}T00:00`).toLocaleDateString("en", { weekday: "long", day: "numeric", month: "long" });
+  const label = new Date(`${today}T00:00`).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" });
+  const target = me?.settings.targetDailyMin ?? 480;
+  const now = nowHM(tz);
+  const worked = day?.start ? workedMin({ ...day, end: day.end ?? (now > day.start ? now : day.start) }) : 0;
+  const left = Math.max(0, target - worked);
 
   async function clock() {
     const starting = !day?.start;
-    const body = { kind: day?.kind === "half" ? "half" : "full", atOffice: day?.atOffice ?? false, visits: day?.visits ?? [], leaveType: day?.leaveType ?? null, start: day?.start ?? nowHM(tz), end: starting ? null : nowHM(tz), breakStart: day?.breakStart ?? null, breakEnd: day?.breakEnd ?? null, note: day?.note ?? "" };
+    const body = { kind: day?.kind === "half" ? "half" : "full", atOffice: day?.atOffice ?? false, visits: day?.visits ?? [], leaveType: day?.leaveType ?? null, start: day?.start ?? now, end: starting ? null : now, breakStart: day?.breakStart ?? null, breakEnd: day?.breakEnd ?? null, note: day?.note ?? "" };
     await api(`/api/work/${today}`, "PUT", body);
     await refresh("/api/work");
     toast(starting ? `Day started at ${body.start}` : `Day ended at ${body.end}`);
   }
-  const group = (title: string, list: TaskView[], tone?: string) => list.length > 0 && (
-    <section aria-label={title} className="flex flex-col gap-2">
-      <h2 className={`px-1 text-sm font-medium ${tone ?? ""}`}>{title} <span className="mono text-xs text-text-3">{list.length}</span></h2>
-      {list.map((x) => <TaskCard key={x._id} t={x} today={today} onOpen={() => { setEdit(x); setOpen(true); }} />)}
+  async function add(e: React.FormEvent) {
+    e.preventDefault();
+    const p = parseQuick(quick, new Date(`${today}T00:00`));
+    if (!p.title) return;
+    try {
+      await api("/api/tasks", "POST", { title: p.title, labels: p.labels, priority: p.priority, due: p.due, dueTime: p.due ? p.dueTime : null });
+      setQuick("");
+      await refresh("/api/tasks");
+    } catch (er) {
+      toast((er as Error).message);
+    }
+  }
+  const openTask = (x: TaskView | null) => { setEdit(x); setOpen(true); };
+  const group = (title: string, list: TaskView[], tone = "text-text") => list.length > 0 && (
+    <section aria-label={title}>
+      <h2 className="flex items-center gap-2 px-4 pt-3 pb-2 text-sm font-medium"><span className={tone}>{title}</span><span className="mono text-xs font-normal text-text-3">{list.length}</span></h2>
+      <ul>{list.map((x) => <Row key={x._id} t={x} today={today} onOpen={() => openTask(x)} />)}</ul>
     </section>
   );
-  const empty = !late.length && !due.length && !doing.length;
+  const empty = !late.length && !due.length && !doneToday.length && !upcoming.length;
 
   return (
-    <div className="mx-auto grid max-w-[1100px] gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
-      <div className="flex flex-col gap-5">
-        <header className="flex items-center gap-3"><div className="mr-auto"><h1 className="text-2xl font-semibold">Today</h1><p className="text-sm text-text-3">{label}</p></div><Button variant="primary" onClick={() => { setEdit(null); setOpen(true); }}><Icon name="plus" />New task</Button></header>
-        {group("Overdue", late, "text-accent-text")}
-        {group("Due today", due)}
-        {group("In progress", doing)}
-        {empty && <div className="rounded-card bg-hover px-4 py-10 text-center"><p className="font-medium">Nothing due today</p><p className="mt-1 text-sm text-text-2">Add a task, or look at the <Link href="/tasks" className="underline">full board</Link>.</p></div>}
+    <div className="mx-auto flex max-w-[1180px] flex-col gap-4">
+      <header className="flex items-center justify-between gap-4">
+        <div className="flex flex-wrap items-end gap-x-4"><h1 className="text-2xl leading-[30px] font-semibold">Today</h1><p className="text-sm text-text-2">{label}</p></div>
+        <Button variant="primary" onClick={() => openTask(null)}>New task</Button>
+      </header>
+      <form onSubmit={add} className="flex h-11 items-center gap-3 rounded-card border border-edge bg-surface pr-3 pl-4 focus-within:ring-2 focus-within:ring-ink/30">
+        <Icon name="plus" size={16} className="shrink-0 text-text-2" />
+        <input aria-label="Quick add" value={quick} onChange={(e) => setQuick(e.target.value)} placeholder={wide ? "Add a task: Call clinic tomorrow 15:00 #work !high" : "Add a task"} className="min-w-0 flex-1 bg-transparent text-sm text-text outline-none placeholder:text-text-3" />
+      </form>
+      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_380px]">
+        <div className="overflow-hidden rounded-card bg-surface pb-2 shadow-1">
+          {group("Overdue", late, "text-accent-text")}
+          {group("Due today", due)}
+          {group("Done today", doneToday)}
+          {group("Upcoming", upcoming)}
+          {empty && <div className="px-4 py-10 text-center"><p className="font-medium">Nothing due today</p><p className="mt-1 text-sm text-text-2">Add a task above, or look at the <Link href="/tasks" className="underline">full board</Link>.</p></div>}
+        </div>
+        <aside className="flex flex-col gap-4">
+          <section className="flex flex-col gap-3 rounded-card bg-surface p-4 shadow-1" aria-label="Work today">
+            <div className="flex items-center justify-between"><h2 className="text-sm font-medium">Work today</h2><p className="text-xs text-text-2">{day ? `${day.kind === "half" ? "Half day" : day.kind === "leave" ? "Leave" : "Full day"}${day.atOffice ? ", at office" : ""}` : "Not started"}</p></div>
+            <div className="flex items-end gap-2"><p className="mono text-[30px] leading-9 font-semibold">{fmtHM(worked)}</p><p className="text-xs leading-4 text-text-2">{day?.start ? `${day.end ? "worked" : "worked, since"} ${day.start}` : "worked"}</p></div>
+            <div className="h-1.5 overflow-hidden rounded-full bg-hover" role="progressbar" aria-label="Progress to daily target" aria-valuemin={0} aria-valuemax={target} aria-valuenow={Math.min(worked, target)}><div className="h-full rounded-full bg-ink transition-[width] duration-300" style={{ width: `${Math.min(100, (worked / target) * 100)}%` }} /></div>
+            <p className="text-xs leading-4 text-text-2">{left > 0 ? `${fmtHM(left)} to reach the ${fmtHM(target)} target` : "Target reached"}</p>
+            <div className="flex gap-2"><Button variant="primary" onClick={clock}>{!day?.start ? "Clock in" : !day.end ? "Clock out" : "Update end"}</Button><Link href="/work" className="press inline-flex h-9 items-center rounded-control border border-edge bg-surface px-4 text-sm font-medium hover:bg-hover">Edit day</Link></div>
+          </section>
+          <section className="flex flex-col gap-3 rounded-card bg-surface p-4 shadow-1" aria-label="Schedule today">
+            <h2 className="text-sm font-medium">Schedule today</h2>
+            {ev?.events.length ? ev.events.map((e) => { const a = me?.accounts.find((x) => x.id === e.accountId); return (
+              <div key={e.id} className="flex items-center gap-3"><span className="mono w-10 shrink-0 text-xs text-text-2">{e.allDay ? "All day" : e.start.slice(11, 16)}</span><span className="size-2 shrink-0 rounded-full" style={{ background: e.colorId ? `var(--ev-${e.colorId})` : `var(--acc-${a?.color ?? 1})` }} /><span className="min-w-0 flex-1 truncate text-sm">{e.title}</span></div>
+            ); }) : <p className="text-sm text-text-3">No events today.</p>}
+          </section>
+        </aside>
       </div>
-      <aside className="flex flex-col gap-4">
-        <section className="rounded-card bg-surface p-4 shadow-1" aria-label="Work today">
-          <h2 className="text-sm font-medium">Work today</h2>
-          <p className="mono mt-2 text-3xl font-medium">{day ? fmtHM(workedMin(day)) : "0:00"}</p>
-          <p className="text-xs text-text-3">{day?.start ? `Started ${day.start}${day.end ? `, ended ${day.end}` : ""}` : "Not started"}</p>
-          <div className="mt-3 flex gap-2"><Button variant="primary" onClick={clock}>{!day?.start ? "Start day" : !day.end ? "End day" : "Update end"}</Button><Link href="/work" className="press inline-flex h-9 items-center rounded-control px-4 text-sm font-medium hover:bg-hover">Open sheet</Link></div>
-        </section>
-        <section className="rounded-card bg-surface p-4 shadow-1" aria-label="Schedule today">
-          <h2 className="text-sm font-medium">Schedule today</h2>
-          {ev?.events.length ? (
-            <ul className="mt-2 flex flex-col gap-2">{ev.events.map((e) => { const a = me?.accounts.find((x) => x.id === e.accountId); return <li key={e.id} className="flex gap-2 text-sm"><span className="mt-1.5 size-2 shrink-0 rounded-full" style={{ background: e.colorId ? `var(--ev-${e.colorId})` : `var(--acc-${a?.color ?? 1})` }} /><span className="min-w-0"><span className="block truncate">{e.title}</span><span className="mono text-xs text-text-3">{e.allDay ? "All day" : `${e.start.slice(11, 16)}-${e.end.slice(11, 16)}`}</span></span></li>; })}</ul>
-          ) : <p className="mt-2 text-sm text-text-3">No events today.</p>}
-        </section>
-      </aside>
       <TaskDialog task={edit} open={open} onClose={() => setOpen(false)} />
     </div>
   );

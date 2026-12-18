@@ -7,10 +7,10 @@ import { Seal } from "@/components/ui/Seal";
 import { Segmented } from "@/components/ui/Segmented";
 import { toast } from "@/components/ui/Toast";
 import { TaskDialog } from "@/components/tasks/TaskDialog";
-import { TaskCard } from "@/components/tasks/TaskCard";
+import { fmtDue } from "@/components/tasks/TaskCard";
 import { api, refresh, useMe, useTasks } from "@/lib/client/api";
-import { money, todayIn, uid } from "@/lib/client/util";
-import { fmtHM } from "@/lib/dates";
+import { money, nowHM, todayIn, uid } from "@/lib/client/util";
+import { fmtHM, toMin } from "@/lib/dates";
 import { breakdown, NO_PAY, roundMoney, travelOf, type DayKind, type LeaveType } from "@/lib/hours";
 import type { Me, TaskView, WorkDayView } from "@/lib/types";
 
@@ -52,10 +52,11 @@ function DayForm({ me, date, day, onDone, stamp, onSaved }: { me: Me; date: stri
     }
   }
   const worked = kind === "full" || kind === "half";
+  const live = !!day?.start && !day.end && day.date === todayIn(s.timeZone) && kind !== "leave";
   const target = s.targetDailyMin ?? 480;
   const bd = useMemo(
-    () => breakdown({ kind, leaveType: kind === "leave" ? leave : kind === "half" && other !== "none" ? other : null, start: t.start || null, end: t.end || null, breakStart: t.bs || null, breakEnd: t.be || null }, target, { ...NO_PAY, ...s.pay }),
-    [kind, leave, other, t, target, s.pay],
+    () => breakdown({ kind, leaveType: kind === "leave" ? leave : kind === "half" && other !== "none" ? other : null, start: t.start || null, end: t.end || (live && t.start ? (nowHM(me.settings.timeZone) > t.start ? nowHM(me.settings.timeZone) : t.start) : null), breakStart: t.bs || null, breakEnd: t.be || null }, target, { ...NO_PAY, ...s.pay }),
+    [kind, leave, other, t, target, s.pay, live, me.settings.timeZone],
   );
   const preset = useMemo(() => ({ due: date, workDate: date }), [date]);
   const places = s.places ?? [];
@@ -86,15 +87,16 @@ function DayForm({ me, date, day, onDone, stamp, onSaved }: { me: Me; date: stri
     toast("Day cleared");
     onDone();
   }
-  const title = new Date(`${date}T00:00`).toLocaleDateString("en", { weekday: "short", day: "numeric", month: "short" });
+  const title = new Date(`${date}T00:00`).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
+  const brk = bd.workedMin && t.bs && t.be ? fmtHM(toMin(t.be) - toMin(t.bs)) : "";
   const summary = kind === "full" ? "Full day" : kind === "half" ? (other === "none" ? "Half day worked" : `Half day worked, half day ${other} leave`) : kind === "leave" ? `${leave === "official" ? "Official" : "Unofficial"} leave, ${leave === "official" ? "paid" : "unpaid"}` : kind === "holiday" ? "Holiday" : "Day off";
   const leaveMin = bd.paidLeaveMin + bd.unpaidLeaveMin;
 
   return (
     <div className="flex flex-col gap-4">
       <div className="flex items-start justify-between gap-3">
-        <div><h2 className="font-semibold">{title}</h2><p className="text-xs text-text-3">{summary}</p></div>
-        {stamp > 0 && <Seal key={stamp} stamp size={28} />}
+        <div><h2 className="text-base leading-[22px] font-semibold">{title}</h2><p className="text-xs leading-4 text-text-2">{live ? `Clocked in ${t.start}, still working` : summary}</p></div>
+        {stamp > 0 ? <Seal key={stamp} stamp size={28} /> : day?.start && day.end ? <Icon name="st-done" size={20} className="text-accent-text" /> : null}
       </div>
       <Segmented<DayKind> label="Day kind" value={kind} onChange={pickKind} options={KINDS} />
       {kind === "half" && (
@@ -123,8 +125,8 @@ function DayForm({ me, date, day, onDone, stamp, onSaved }: { me: Me; date: stri
         </>
       )}
       <p className="flex flex-wrap items-end gap-x-2">
-        <span className="mono text-3xl font-medium">{fmtHM(bd.workedMin)}</span>
-        <span className="pb-1 text-xs text-text-3">{leaveMin ? `worked, plus ${fmtHM(leaveMin)} ${bd.paidLeaveMin ? "paid" : "unpaid"} leave` : kind === "leave" ? "no work, leave day" : "worked"}</span>
+        <span className="mono text-[30px] leading-9 font-semibold">{fmtHM(bd.workedMin)}</span>
+        <span className="pb-1 text-xs leading-4 text-text-2">{leaveMin ? `worked, plus ${fmtHM(leaveMin)} ${bd.paidLeaveMin ? "paid" : "unpaid"} leave` : kind === "leave" ? "no work, leave day" : `${live ? "worked so far" : "worked"}${brk ? `, ${brk} break` : ""}`}</span>
       </p>
       {kind === "leave" && <p className="text-xs text-text-3">Leave hours are set from your daily target ({fmtHM(target)}). You do not type them.</p>}
       {worked && (
@@ -148,7 +150,12 @@ function DayForm({ me, date, day, onDone, stamp, onSaved }: { me: Me; date: stri
       <Field label="Note">{(id) => <Textarea id={id} value={note} maxLength={500} onChange={(e) => setNote(e.target.value)} className="min-h-14" />}</Field>
       <section className="flex flex-col gap-2 border-t border-hairline pt-4" aria-label="Tasks received today">
         <div className="flex items-center justify-between"><h3 className="text-sm font-medium">Tasks received today</h3><Button onClick={() => { setTaskEdit(null); setTaskOpen(true); }}>Add task</Button></div>
-        {tasks?.tasks.length ? tasks.tasks.map((x) => <TaskCard key={x._id} t={x} today={todayIn(s.timeZone)} onOpen={() => { setTaskEdit(x); setTaskOpen(true); }} />) : <p className="text-xs text-text-3">No tasks received on this day.</p>}
+        {tasks?.tasks.length ? tasks.tasks.map((x) => (
+          <div key={x._id} className="flex flex-col gap-1 rounded-card bg-hover px-3 py-2.5">
+            <button type="button" onClick={() => { setTaskEdit(x); setTaskOpen(true); }} className="text-left text-sm leading-[21px] font-medium">{x.title}</button>
+            <p className="flex items-center gap-2 text-xs leading-4 text-text-2">{x.schedule ? <><span className="size-2 rounded-full" style={{ background: `var(--acc-${me.accounts.find((a) => a.id === x.schedule?.accountId)?.color ?? 1})` }} />On calendar{x.due ? ` \u00b7 ${fmtDue(x, todayIn(s.timeZone))}` : ""}</> : <><Icon name="calendar" size={14} className="text-text-3" /><span className="text-text-3">Not on calendar</span><button type="button" onClick={() => { setTaskEdit(x); setTaskOpen(true); }} className="press ml-1 font-medium text-text">Add to calendar</button></>}</p>
+          </div>
+        )) : <p className="text-xs text-text-3">No tasks received on this day.</p>}
       </section>
       {err && <p role="alert" className="text-sm text-accent-text">{err}</p>}
       <div className="flex items-center gap-2">

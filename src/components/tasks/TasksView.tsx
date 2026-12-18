@@ -1,14 +1,15 @@
 "use client";
-import { useMemo, useState } from "react";
+import Link from "next/link";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence } from "motion/react";
-import { Button } from "@/components/ui/Button";
+import { Button, IconButton } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Icon";
-import { Input } from "@/components/ui/Field";
 import { Segmented } from "@/components/ui/Segmented";
 import { Scroll } from "@/components/ui/Scroll";
 import { toast } from "@/components/ui/Toast";
 import { api, refresh, useMe, useTasks } from "@/lib/client/api";
-import { todayIn } from "@/lib/client/util";
+import { cn, todayIn } from "@/lib/client/util";
+import { useMedia } from "@/lib/client/useMedia";
 import { parseQuick } from "@/lib/quickadd";
 import { TaskCard } from "./TaskCard";
 import { TaskDialog, STATUS_LABEL } from "./TaskDialog";
@@ -17,33 +18,53 @@ import type { Priority, Status, TaskView } from "@/lib/types";
 const COLS: Status[] = ["todo", "doing", "blocked", "done"];
 type Filter = "all" | "today" | "week" | "late";
 
-export function TasksView() {
+const BADGE: Record<Status, string> = { todo: "bg-hover text-text-2", doing: "bg-doing-t text-doing", blocked: "bg-blocked-t text-blocked", done: "bg-done-t text-done" };
+const ICON = { todo: "st-todo", doing: "st-doing", blocked: "st-blocked", done: "st-done" } as const;
+const pick = "press h-9 appearance-none rounded-control border border-edge bg-surface px-4 text-sm font-medium text-text hover:bg-hover pointer-coarse:h-11";
+
+export function TasksView({ startArchived = false }: { startArchived?: boolean }) {
   const { data: me } = useMe();
-  const [archived, setArchived] = useState(false);
+  const archived = startArchived;
   const { data, isLoading } = useTasks(archived ? "?archived=1" : "");
   const [q, setQ] = useState("");
   const [quick, setQuick] = useState("");
   const [filter, setFilter] = useState<Filter>("all");
   const [prio, setPrio] = useState<"any" | Priority>("any");
+  const [label, setLabel] = useState("all");
+  const [sort, setSort] = useState<"manual" | "due">("manual");
   const [col, setCol] = useState<Status>("todo");
   const [edit, setEdit] = useState<TaskView | null>(null);
   const [open, setOpen] = useState(false);
+  const search = useRef<HTMLInputElement>(null);
+  const wide = useMedia("(min-width: 768px)");
+  const [tools, setTools] = useState(false);
   const tz = me?.settings.timeZone;
   const today = todayIn(tz);
 
+  useEffect(() => {
+    const k = (e: KeyboardEvent) => { if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") { e.preventDefault(); search.current?.focus(); } };
+    window.addEventListener("keydown", k);
+    return () => window.removeEventListener("keydown", k);
+  }, []);
+
+  const all = useMemo(() => data?.tasks ?? [], [data]);
+  const labels = useMemo(() => [...new Set(all.flatMap((t) => t.labels))].sort(), [all]);
+  const lateCount = all.filter((t) => !!t.due && t.due < today && t.status !== "done").length;
   const tasks = useMemo(() => {
     const week = new Date(`${today}T00:00`);
     week.setDate(week.getDate() + 7);
     const wk = `${week.getFullYear()}-${String(week.getMonth() + 1).padStart(2, "0")}-${String(week.getDate()).padStart(2, "0")}`;
-    return (data?.tasks ?? []).filter((t) => {
+    const out = all.filter((t) => {
       if (q && !`${t.title} ${t.labels.join(" ")}`.toLowerCase().includes(q.toLowerCase())) return false;
       if (prio !== "any" && t.priority !== prio) return false;
+      if (label !== "all" && !t.labels.includes(label)) return false;
       if (filter === "today") return t.due === today;
       if (filter === "week") return !!t.due && t.due >= today && t.due <= wk;
       if (filter === "late") return !!t.due && t.due < today && t.status !== "done";
       return true;
     });
-  }, [data, q, filter, prio, today]);
+    return sort === "due" ? [...out].sort((a, b) => (a.due ?? "9") .localeCompare(b.due ?? "9") || (a.dueTime ?? "").localeCompare(b.dueTime ?? "")) : out;
+  }, [all, q, filter, prio, label, sort, today]);
 
   async function add(e: React.FormEvent) {
     e.preventDefault();
@@ -62,34 +83,49 @@ export function TasksView() {
   const by = (s: Status) => tasks.filter((t) => t.status === s);
 
   return (
-    <div className="mx-auto flex max-w-[1400px] flex-col gap-5">
-      <header className="flex flex-wrap items-center gap-3">
-        <h1 className="mr-auto text-2xl font-semibold">Tasks</h1>
-        <div className="relative order-last w-full sm:order-none sm:w-56">
-          <Icon name="search" size={14} className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-text-3" />
-          <Input aria-label="Search tasks" placeholder="Search" value={q} onChange={(e) => setQ(e.target.value)} className="pl-9" />
+    <div className="mx-auto flex max-w-[1400px] flex-col gap-4">
+      <header className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-2xl leading-[30px] font-semibold">{archived ? "Archive" : "Tasks"}</h1>
+        <div className="flex items-center gap-2">
+          <div className="relative hidden h-9 w-[220px] items-center gap-2 rounded-control border border-edge bg-surface px-3 md:flex">
+            <Icon name="search" size={16} className="shrink-0 text-text-2" />
+            <input ref={search} aria-label="Search tasks" placeholder="Search" value={q} onChange={(e) => setQ(e.target.value)} className="min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-text-3" />
+            <kbd className="mono rounded-control bg-hover px-2 py-1 text-xs leading-4 text-text-2">⌘K</kbd>
+          </div>
+          <IconButton label="Search and filter" aria-expanded={tools} className="md:hidden" onClick={() => setTools((v) => !v)}><Icon name="search" /></IconButton>
+          {archived ? <Link href="/tasks" className={cn(pick, "inline-flex items-center")}>Back to tasks</Link> : <Button variant="primary" className="max-md:hidden" onClick={() => openTask(null)}>New task</Button>}
         </div>
-        <Button variant="primary" onClick={() => openTask(null)}><Icon name="plus" />New task</Button>
       </header>
-      <form onSubmit={add}>
-        <Input aria-label="Quick add" placeholder="Add a task: Pay rent #home !high 17:30 tomorrow" value={quick} onChange={(e) => setQuick(e.target.value)} />
-        <p className="mt-1 text-xs text-text-3">#label, !high or !low, a time like 17:30, then today, tomorrow or a weekday. Press Enter.</p>
-      </form>
-      <div className="flex flex-wrap items-center gap-3">
-        <Segmented<Filter> label="Due" value={filter} onChange={setFilter} className="w-full sm:w-auto" options={[{ value: "all", label: "All" }, { value: "today", label: "Today" }, { value: "week", label: "This week" }, { value: "late", label: "Overdue" }]} />
-        <Segmented<"any" | Priority> label="Priority" value={prio} onChange={setPrio} className="w-full sm:w-auto" options={[{ value: "any", label: "Any priority" }, { value: "high", label: "High" }, { value: "normal", label: "Normal" }, { value: "low", label: "Low" }]} />
-        <Button variant="ghost" className="ml-auto" onClick={() => setArchived((a) => !a)}><Icon name="archive" />{archived ? "Back to tasks" : "Archive"}</Button>
-      </div>
+      {!archived && (
+        <form onSubmit={add} className="flex h-11 items-center gap-3 rounded-card border border-edge bg-surface pr-3 pl-4 focus-within:ring-2 focus-within:ring-ink/30">
+          <Icon name="plus" size={16} className="shrink-0 text-text-2" />
+          <input aria-label="Quick add" placeholder={wide ? "Add a task: Call clinic tomorrow 15:00 #work !high" : "Add a task"} value={quick} onChange={(e) => setQuick(e.target.value)} className="min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-text-3" />
+          <kbd className="mono hidden rounded-control bg-hover px-2 py-1 text-xs leading-4 text-text-2 md:block">Enter</kbd>
+        </form>
+      )}
       {archived ? (
         <ArchiveList tasks={tasks} />
       ) : (
         <>
           <Segmented<Status> label="Status" className="md:hidden" value={col} onChange={setCol} options={COLS.map((s) => ({ value: s, label: `${STATUS_LABEL[s]} ${by(s).length}` }))} />
+          <div className={cn("flex-wrap items-center justify-between gap-3 md:flex", tools ? "flex flex-col items-stretch" : "hidden")}>
+            <input aria-label="Search tasks" placeholder="Search" value={q} onChange={(e) => setQ(e.target.value)} className="h-11 rounded-control border border-edge bg-surface px-3 text-sm md:hidden" />
+            <Segmented<Filter> label="Due" value={filter} onChange={setFilter} className="w-full sm:w-auto" options={[{ value: "all", label: "All" }, { value: "today", label: "Today" }, { value: "week", label: "This week" }, { value: "late", label: lateCount ? `Overdue · ${lateCount}` : "Overdue" }]} />
+            <div className="flex flex-wrap gap-2">
+              <select aria-label="Label" value={label} onChange={(e) => setLabel(e.target.value)} className={pick}><option value="all">All labels</option>{labels.map((l) => <option key={l} value={l}>{l}</option>)}</select>
+              <select aria-label="Priority" value={prio} onChange={(e) => setPrio(e.target.value as "any" | Priority)} className={pick}><option value="any">Any priority</option><option value="high">High</option><option value="normal">Normal</option><option value="low">Low</option></select>
+              <select aria-label="Sort" value={sort} onChange={(e) => setSort(e.target.value as "manual" | "due")} className={pick}><option value="manual">Sort: manual</option><option value="due">Sort: due date</option></select>
+            </div>
+          </div>
           <div className="grid gap-4 md:grid-cols-4">
             {COLS.map((s) => (
               <section key={s} aria-label={STATUS_LABEL[s]} className={`${col === s ? "" : "hidden"} flex min-h-40 flex-col gap-2 md:flex`}>
-                <h2 className="hidden items-center gap-2 px-1 text-sm font-medium md:flex">{STATUS_LABEL[s]}<span className="mono text-xs text-text-3">{by(s).length}</span></h2>
-                <Scroll className="md:max-h-[calc(100dvh-20rem)]" innerClass="flex flex-col gap-2 pb-2">
+                <h2 className="hidden items-center gap-2 px-1 pb-2 md:flex">
+                  <span className={cn("inline-flex items-center gap-1 rounded-full px-2 py-1 text-xs leading-4 font-medium", BADGE[s])}><Icon name={ICON[s]} size={16} />{STATUS_LABEL[s]}</span>
+                  <span className="mono text-xs font-normal text-text-3">{by(s).length}</span>
+                  <button type="button" onClick={() => openTask(null)} aria-label={`Add task to ${STATUS_LABEL[s]}`} className="press ml-auto flex size-6 items-center justify-center rounded-control text-text-2 hover:bg-hover"><Icon name="plus" size={16} /></button>
+                </h2>
+                <Scroll className="md:max-h-[calc(100dvh-16rem)]" innerClass="flex flex-col gap-2 pb-2">
                   <AnimatePresence initial={false}>{by(s).map((t) => <TaskCard key={t._id} t={t} today={today} onOpen={() => openTask(t)} />)}</AnimatePresence>
                   {!isLoading && by(s).length === 0 && <p className="rounded-card bg-hover px-3 py-6 text-center text-sm text-text-3">{s === "todo" ? "Nothing to do. Add a task above." : s === "done" ? "Finished tasks land here." : "Empty"}</p>}
                 </Scroll>
@@ -98,6 +134,7 @@ export function TasksView() {
           </div>
         </>
       )}
+      {!archived && <Button variant="primary" className="fixed inset-x-4 bottom-[calc(108px+env(safe-area-inset-bottom))] z-20 h-12 shadow-2 md:hidden" onClick={() => openTask(null)}>New task</Button>}
       <TaskDialog task={edit} open={open} onClose={() => setOpen(false)} />
     </div>
   );

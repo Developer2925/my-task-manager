@@ -4,7 +4,6 @@ import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/Button";
 import { Field, Input, Select, Toggle } from "@/components/ui/Field";
 import { Icon } from "@/components/ui/Icon";
-import { Segmented } from "@/components/ui/Segmented";
 import { toast } from "@/components/ui/Toast";
 import { api, refresh, useMe } from "@/lib/client/api";
 import { cn, uid } from "@/lib/client/util";
@@ -18,10 +17,10 @@ const ERR: Record<string, string> = {
   oauth: "Connecting the account failed. Try again.",
 };
 
-const Card = ({ id, title, hint, children }: { id?: string; title: string; hint?: string; children: React.ReactNode }) => (
-  <section id={id} aria-label={title} className="flex scroll-mt-8 flex-col gap-4 rounded-card bg-surface p-5 shadow-1">
-    <header><h2 className="font-semibold">{title}</h2>{hint && <p className="mt-0.5 text-sm text-text-2">{hint}</p>}</header>
-    {children}
+const Card = ({ id, title, hint, action, children, flush }: { id?: string; title: string; hint?: string; action?: React.ReactNode; children: React.ReactNode; flush?: boolean }) => (
+  <section id={id} aria-label={title} className="flex scroll-mt-8 flex-col gap-3 rounded-card bg-surface py-4 shadow-1">
+    <header className="flex items-start justify-between gap-3 px-4"><div><h2 className="text-base leading-[22px] font-semibold">{title}</h2>{hint && <p className="text-xs leading-4 text-text-2">{hint}</p>}</div>{action}</header>
+    <div className={flush ? "" : "flex flex-col gap-3 px-4"}>{children}</div>
   </section>
 );
 
@@ -42,72 +41,104 @@ export function SettingsView() {
   const { data: me } = useMe();
   const [err] = useState(() => { if (typeof window === "undefined") return ""; const e = new URLSearchParams(window.location.search).get("error"); return e ? (ERR[e] ?? ERR.oauth) : ""; });
   if (!me) return <p className="text-sm text-text-3">Loading settings</p>;
+  const exp = (k: string, f: string, month?: boolean) => <a key={k + f} href={`/api/export?kind=${k}&format=${f}${month ? `&month=${new Date().toISOString().slice(0, 7)}` : ""}`} className="press inline-flex h-9 items-center rounded-control border border-edge bg-surface px-4 text-sm font-medium whitespace-nowrap hover:bg-hover">Export {f.toUpperCase()}</a>;
   return (
-    <div className="mx-auto flex max-w-[760px] flex-col gap-5">
-      <h1 className="text-2xl font-semibold">Settings</h1>
+    <div className="mx-auto flex max-w-[1180px] flex-col gap-4">
+      <h1 className="text-2xl leading-[30px] font-semibold">Settings</h1>
       {err && <p role="alert" className="rounded-control bg-accent-tint px-3 py-2 text-sm text-accent-text">{err}</p>}
-      <Accounts me={me} />
-      <Appearance me={me} />
-      <WorkDefaults me={me} />
-      <PayForm me={me} />
-      <PlacesForm me={me} />
-      <Card title="Your data"><div className="flex flex-wrap gap-2">
-        {([["tasks", "csv"], ["tasks", "json"], ["work", "csv"], ["work", "json"]] as const).map(([k, f]) => <a key={k + f} href={`/api/export?kind=${k}&format=${f}${k === "work" ? `&month=${new Date().toISOString().slice(0, 7)}` : ""}`} className="press inline-flex h-9 items-center gap-2 rounded-control border border-edge px-4 text-sm font-medium hover:bg-hover"><Icon name="download" />{k === "tasks" ? "Tasks" : "Work, this month"} {f.toUpperCase()}</a>)}
-      </div></Card>
-      <Card title="Session"><div><Button onClick={async () => { await api("/api/auth/logout", "POST"); router.replace("/login"); router.refresh(); }}><Icon name="logout" />Sign out</Button></div></Card>
+      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_380px]">
+        <div className="flex min-w-0 flex-col gap-4">
+          <Accounts me={me} />
+          <PayForm me={me} />
+          <PlacesForm me={me} />
+        </div>
+        <div className="flex min-w-0 flex-col gap-4">
+          <Appearance me={me} />
+          <WorkDefaults me={me} />
+          <Card title="Your data">
+            {([["tasks", "Tasks", false], ["work", "Work, this month", true]] as const).map(([k, l, mo]) => <div key={k} className="flex flex-wrap items-center justify-between gap-2"><span className="text-sm">{l}</span><span className="flex gap-2">{exp(k, "csv", mo)}{exp(k, "json", mo)}</span></div>)}
+          </Card>
+          <Card title="Session"><div><Button onClick={async () => { await api("/api/auth/logout", "POST"); router.replace("/login"); router.refresh(); }}><Icon name="logout" />Sign out</Button></div></Card>
+        </div>
+      </div>
     </div>
   );
 }
 
 function Accounts({ me }: { me: Me }) {
   return (
-    <Card title="Google accounts" hint="Events and tasks on a calendar are saved straight to that Google account. The primary account is the default when you create something.">
-      <ul className="flex flex-col gap-3">{me.accounts.map((a) => <AccountRow key={a.id} a={a} primary={a.id === me.primaryAccountId} />)}</ul>
-      <div><a href="/api/auth/google?mode=add" className="press inline-flex h-9 items-center gap-2 rounded-control border border-edge px-4 text-sm font-medium hover:bg-hover"><Icon name="plus" />Connect another account</a></div>
+    <Card flush title="Google accounts" hint="New tasks and events go to the primary account unless you pick another." action={<a href="/api/auth/google?mode=add" className="press inline-flex h-9 shrink-0 items-center rounded-control bg-ink px-4 text-sm font-medium text-on-ink hover:opacity-90">Connect account</a>}>
+      <ul className="divide-y divide-hairline border-t border-hairline">{me.accounts.map((a) => <AccountRow key={a.id} a={a} primary={a.id === me.primaryAccountId} />)}</ul>
     </Card>
   );
 }
 
+const initials = (n: string, e: string) => (n.trim().split(/\s+/).map((w) => w[0]).slice(0, 2).join("") || e[0]).toUpperCase();
+
 function AccountRow({ a, primary }: { a: AccountView; primary: boolean }) {
   const [busy, setBusy] = useState(false);
+  const [more, setMore] = useState(false);
   const act = async (fn: () => Promise<unknown>, ok: string) => { setBusy(true); try { await fn(); await refresh("/api/me"); toast(ok); } catch (e) { toast((e as Error).message); } finally { setBusy(false); } };
+  const link = "press h-9 rounded-control px-3 text-sm font-medium hover:bg-hover disabled:opacity-45";
   return (
-    <li className="flex flex-col gap-3 rounded-control bg-hover p-3">
-      <div className="flex flex-wrap items-center gap-2">
-        <span className="size-3 rounded-full" style={{ background: `var(--acc-${a.color})` }} />
-        <span className="font-medium">{a.email}</span>
-        {primary && <span className="rounded-full bg-surface px-2 py-0.5 text-xs">Primary</span>}
-        {a.needsReauth && <a href="/api/auth/google?mode=add" className="rounded-full bg-accent-tint px-2 py-0.5 text-xs text-accent-text">Reconnect needed</a>}
-        <span className="ml-auto flex gap-1">
-          {!primary && <Button variant="ghost" disabled={busy} onClick={() => act(() => api("/api/me", "PATCH", { primaryAccountId: a.id }), "Primary account set")}>Make primary</Button>}
-          {!a.isDev && <Button variant="ghost" disabled={busy} onClick={() => act(() => api(`/api/accounts/${a.id}/sync`, "POST"), "Calendars synced")}>Sync</Button>}
-          <Button variant="ghost" className="text-accent-text" disabled={busy || (primary && false)} onClick={() => window.confirm(`Disconnect ${a.email}? Its tasks stay, but their calendar links are removed here. Nothing is deleted in Google.`) && act(() => api(`/api/accounts/${a.id}`, "DELETE"), "Account disconnected")}>Disconnect</Button>
+    <li className="flex flex-col gap-3 px-4 py-3">
+      <div className="flex flex-wrap items-center gap-3">
+        <span aria-hidden className="flex size-9 shrink-0 items-center justify-center rounded-full text-xs font-medium" style={{ background: `var(--acc-${a.color}t)`, color: `var(--acc-${a.color})` }}>{initials(a.name, a.email)}</span>
+        <div className="min-w-0 flex-1">
+          <p className="flex items-center gap-2 text-sm leading-[21px] font-medium"><span className="truncate">{a.name || a.email}</span>{primary && <span className="rounded-full bg-accent-tint px-2 py-0.5 text-xs leading-4 text-accent-text">Primary</span>}</p>
+          <p className="truncate text-xs leading-4 text-text-2">{a.email} · {a.calendars.length} {a.calendars.length === 1 ? "calendar" : "calendars"}{a.needsReauth && <span className="text-accent-text"> · Needs reconnect</span>}</p>
+        </div>
+        <span className="flex flex-wrap items-center gap-1">
+          {a.needsReauth && <a href="/api/auth/google?mode=add" className="press mr-1 inline-flex h-9 items-center rounded-control border border-edge bg-surface px-4 text-sm font-medium hover:bg-hover">Reconnect</a>}
+          {!primary && <button type="button" className={link} disabled={busy} onClick={() => act(() => api("/api/me", "PATCH", { primaryAccountId: a.id }), "Primary account set")}>Set as primary</button>}
+          {!a.isDev && <button type="button" className={link} disabled={busy} onClick={() => act(() => api(`/api/accounts/${a.id}/sync`, "POST"), "Calendars synced")}>Sync</button>}
+          <button type="button" className={link} aria-expanded={more} onClick={() => setMore((v) => !v)}>Edit</button>
+          <button type="button" className={link} disabled={busy} onClick={() => window.confirm(`Disconnect ${a.email}? Its tasks stay, but their calendar links are removed here. Nothing is deleted in Google.`) && act(() => api(`/api/accounts/${a.id}`, "DELETE"), "Account disconnected")}>Disconnect</button>
         </span>
       </div>
-      <div className="flex items-center gap-1.5" role="radiogroup" aria-label={`Colour for ${a.email}`}>
-        {[1, 2, 3, 4, 5, 6].map((c) => <button key={c} type="button" role="radio" aria-checked={a.color === c} aria-label={`Colour ${c}`} onClick={() => act(() => api(`/api/accounts/${a.id}`, "PATCH", { color: c }), "Colour changed")} className={cn("press size-6 rounded-full", a.color === c && "ring-2 ring-text ring-offset-2 ring-offset-hover")} style={{ background: `var(--acc-${c})` }} />)}
-      </div>
-      {a.calendars.length > 0 ? (
-        <fieldset className="grid gap-1 sm:grid-cols-2"><legend className="mb-1 text-xs text-text-3">Calendars shown</legend>
-          {a.calendars.map((c) => <label key={c.calId} className="flex items-center gap-2 text-sm"><input type="checkbox" checked={c.selected} className="size-4 accent-[var(--accent)]" onChange={(e) => act(() => api(`/api/accounts/${a.id}`, "PATCH", { calendars: [{ calId: c.calId, selected: e.target.checked }] }), "Updated")} /><span className="truncate">{c.summary}</span>{c.accessRole === "reader" && <span className="text-xs text-text-3">read only</span>}</label>)}
-        </fieldset>
-      ) : <p className="text-xs text-text-3">{a.isDev ? "Local dev account. It has no Google calendars." : "No calendars yet. Press Sync."}</p>}
+      {more && (
+        <div className="flex flex-col gap-3 rounded-control bg-hover p-3">
+          <div className="flex items-center gap-1.5" role="radiogroup" aria-label={`Colour for ${a.email}`}>
+            {[1, 2, 3, 4, 5, 6].map((c) => <button key={c} type="button" role="radio" aria-checked={a.color === c} aria-label={`Colour ${c}`} onClick={() => act(() => api(`/api/accounts/${a.id}`, "PATCH", { color: c }), "Colour changed")} className={cn("press size-6 rounded-full", a.color === c && "ring-2 ring-text ring-offset-2 ring-offset-hover")} style={{ background: `var(--acc-${c})` }} />)}
+          </div>
+          {a.calendars.length > 0 ? (
+            <fieldset className="grid gap-1 sm:grid-cols-2"><legend className="mb-1 text-xs text-text-3">Calendars shown</legend>
+              {a.calendars.map((c) => <label key={c.calId} className="flex items-center gap-2 text-sm"><input type="checkbox" checked={c.selected} className="size-4 accent-[var(--accent)]" onChange={(e) => act(() => api(`/api/accounts/${a.id}`, "PATCH", { calendars: [{ calId: c.calId, selected: e.target.checked }] }), "Updated")} /><span className="truncate">{c.summary}</span>{c.accessRole === "reader" && <span className="text-xs text-text-3">read only</span>}</label>)}
+            </fieldset>
+          ) : <p className="text-xs text-text-3">{a.isDev ? "Local dev account. It has no Google calendars." : "No calendars yet. Press Sync."}</p>}
+        </div>
+      )}
     </li>
   );
 }
 
+const THEMES: { value: Theme; label: string; a: string; b: string }[] = [
+  { value: "light", label: "Light", a: "#fbfaf9", b: "#fbfaf9" },
+  { value: "dark", label: "Dark", a: "#1d1a16", b: "#1d1a16" },
+  { value: "system", label: "System", a: "#fbfaf9", b: "#1d1a16" },
+];
 function Appearance({ me }: { me: Me }) {
   const [t, setT] = useState<Theme>(me.settings.theme ?? "system");
   return (
-    <Card title="Appearance" hint="Light, dark, or follow your device.">
-      <Segmented<Theme> label="Theme" value={t} onChange={(v) => { setT(v); applyTheme(v); void patchMe({ settings: { theme: v } }, "Theme saved"); }} options={[{ value: "light", label: "Light" }, { value: "dark", label: "Dark" }, { value: "system", label: "System" }]} />
+    <Card title="Appearance" hint="Light, dark, or follow your device. Saved to your account.">
+      <div role="radiogroup" aria-label="Theme" className="grid grid-cols-3 gap-2">
+        {THEMES.map((o) => (
+          <button key={o.value} type="button" role="radio" aria-checked={t === o.value} onClick={() => { setT(o.value); applyTheme(o.value); void patchMe({ settings: { theme: o.value } }, "Theme saved"); }} className={cn("press flex flex-col gap-3 rounded-card p-3 text-left text-sm", t === o.value ? "bg-accent-tint font-medium" : "bg-hover text-text-2")}>
+            <span aria-hidden className="relative flex h-12 overflow-hidden rounded-control" style={{ background: `linear-gradient(90deg, ${o.a} 50%, ${o.b} 50%)` }}>
+              <span className="absolute top-3 left-3 h-1 w-5 rounded-full" style={{ background: o.a === "#fbfaf9" ? "#1d1a16" : "#fbfaf9" }} />
+              {o.value === "system" && <span className="absolute top-3 right-3 h-1 w-5 rounded-full bg-[#fbfaf9]" />}
+            </span>
+            {o.label}
+          </button>
+        ))}
+      </div>
     </Card>
   );
 }
 
-function BlockFields({ title, b, set }: { title: string; b: Block; set: (b: Block) => void }) {
+function BlockFields({ title, b, set, breaks = true }: { title: string; b: Block; set: (b: Block) => void; breaks?: boolean }) {
   const f = (k: keyof Block, l: string) => <Field label={l}>{(id) => <Input id={id} type="time" value={b[k] ?? ""} onChange={(e) => set({ ...b, [k]: e.target.value || undefined })} />}</Field>;
-  return <fieldset className="grid grid-cols-2 gap-3 sm:grid-cols-4"><legend className="col-span-full mb-1 text-sm font-medium">{title}</legend>{f("start", "Start")}{f("end", "End")}{f("breakStart", "Break start")}{f("breakEnd", "Break end")}</fieldset>;
+  return <>{f("start", `${title} start`)}{f("end", `${title} end`)}{breaks && <>{f("breakStart", "Break start")}{f("breakEnd", "Break end")}</>}</>;
 }
 
 function WorkDefaults({ me }: { me: Me }) {
@@ -119,14 +150,14 @@ function WorkDefaults({ me }: { me: Me }) {
   const [half, setHalf] = useState<Block>(s.halfDay ?? {});
   const clean = (b: Block) => Object.fromEntries(Object.entries(b).filter(([, v]) => v));
   return (
-    <Card title="Work defaults" hint="Filled in when you pick Full or Half on a day. Leave hours use the daily target.">
-      <div className="grid gap-3 sm:grid-cols-3">
-        <Field label="Daily target (hours)">{(id) => <Input id={id} type="number" min={0.5} max={24} step={0.25} value={target} onChange={(e) => setTarget(e.target.value)} />}</Field>
-        <Field label="Week starts on">{(id) => <Select id={id} value={week} onChange={(e) => setWeek(e.target.value as "0" | "1")}><option value="1">Monday</option><option value="0">Sunday</option></Select>}</Field>
-        <Field label="Time zone">{(id) => <Input id={id} value={tz} onChange={(e) => setTz(e.target.value)} />}</Field>
+    <Card title="Work sheet defaults">
+      <div className="grid grid-cols-2 gap-3">
+        <Field label="Target per day, hours">{(id) => <Input id={id} type="number" min={0.5} max={24} step={0.25} value={target} onChange={(e) => setTarget(e.target.value)} />}</Field>
+        <Field label="Week starts">{(id) => <Select id={id} value={week} onChange={(e) => setWeek(e.target.value as "0" | "1")}><option value="1">Monday</option><option value="0">Sunday</option></Select>}</Field>
+        <BlockFields title="Full day" b={full} set={setFull} />
+        <BlockFields title="Half day" b={half} set={setHalf} breaks={false} />
+        <Field label="Time zone" className="col-span-2">{(id) => <Input id={id} value={tz} onChange={(e) => setTz(e.target.value)} />}</Field>
       </div>
-      <BlockFields title="Full day" b={full} set={setFull} />
-      <BlockFields title="Half day" b={half} set={setHalf} />
       <div><Button variant="primary" onClick={() => patchMe({ settings: { targetDailyMin: Math.round(Number(target) * 60), weekStart: Number(week), timeZone: tz, fullDay: clean(full), halfDay: clean(half) } }, "Work defaults saved")}>Save defaults</Button></div>
     </Card>
   );

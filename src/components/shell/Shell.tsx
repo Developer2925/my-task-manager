@@ -7,7 +7,6 @@ import { Toaster } from "@/components/ui/Toast";
 import { ClickFX } from "@/components/fx/ClickFX";
 import { useMe } from "@/lib/client/api";
 import { cn } from "@/lib/client/util";
-import { Logo } from "@/components/ui/Logo";
 
 const NAV: { href: string; label: string; icon: IconName }[] = [
   { href: "/today", label: "Today", icon: "sun" },
@@ -17,39 +16,40 @@ const NAV: { href: string; label: string; icon: IconName }[] = [
   { href: "/settings", label: "Settings", icon: "settings" },
 ];
 
+function NavItem({ href, label, icon, on, motionId }: { href: string; label: string; icon: IconName; on: boolean; motionId?: string }) {
+  return (
+    <Link href={href} aria-current={on ? "page" : undefined} className={cn("press relative flex h-9 items-center gap-2 rounded-control px-3 text-sm", on ? "font-medium text-text" : "text-text-2 hover:bg-hover")}>
+      {on && <motion.span layoutId={motionId ?? "nav-on"} className="absolute inset-0 rounded-control bg-surface shadow-1" transition={{ type: "spring", duration: 0.3, bounce: 0.1 }} />}
+      <Icon name={icon} size={16} className="relative" />
+      <span className="relative">{label}</span>
+    </Link>
+  );
+}
+
 function Sidebar({ path }: { path: string }) {
   const { data: me } = useMe();
   return (
-    <aside className="fixed inset-y-0 left-0 hidden w-60 flex-col gap-6 bg-page px-3 py-5 md:flex">
-      <Logo size={24} className="gap-2 px-3 text-sm" />
-      <nav aria-label="Main" className="flex flex-col gap-0.5">
-        {NAV.filter((n) => n.href !== "/settings").map((n) => {
-          const on = path.startsWith(n.href);
-          return (
-            <Link key={n.href} href={n.href} aria-current={on ? "page" : undefined} className={cn("press relative flex h-9 items-center gap-3 rounded-control px-3 text-sm", on ? "font-medium text-text" : "text-text-2 hover:bg-hover")}>
-              {on && <motion.span layoutId="nav-on" className="absolute inset-0 rounded-control bg-surface shadow-1" transition={{ type: "spring", duration: 0.3, bounce: 0.1 }} />}
-              <Icon name={n.icon} size={16} className="relative" />
-              <span className="relative">{n.label}</span>
-            </Link>
-          );
-        })}
+    <aside className="fixed inset-y-0 left-0 hidden w-[232px] flex-col gap-6 border-r border-hairline bg-page px-4 pt-6 pb-4 md:flex">
+      <p className="text-base leading-[22px] font-semibold text-text">My Task Manager</p>
+      <nav aria-label="Main" className="flex flex-col gap-1">
+        {NAV.filter((n) => n.href !== "/settings").map((n) => <NavItem key={n.href} {...n} on={path.startsWith(n.href)} />)}
       </nav>
-      <div className="min-h-0 flex-1">
-        <p className="px-3 pb-1 text-xs text-text-3">Accounts</p>
-        <ul className="flex flex-col gap-0.5">
+      <div className="flex min-h-0 flex-col gap-2">
+        <p className="text-xs leading-4 font-medium text-text-3">Accounts</p>
+        <ul className="flex flex-col gap-2">
           {me?.accounts.map((a) => (
-            <li key={a.id} className="flex h-8 items-center gap-2 px-3 text-sm text-text-2">
+            <li key={a.id} className="flex items-center gap-2 px-2 py-1 text-xs leading-4 text-text-2">
               <span className="size-2 shrink-0 rounded-full" style={{ background: `var(--acc-${a.color})` }} />
               <span className="truncate">{a.email}</span>
-              {a.id === me.primaryAccountId && <span className="ml-auto text-xs text-text-3">Primary</span>}
+              {a.id === me.primaryAccountId && <span className="ml-auto text-accent-text">Primary</span>}
             </li>
           ))}
         </ul>
       </div>
-      <Link href="/settings" aria-current={path.startsWith("/settings") ? "page" : undefined} className={cn("press flex h-9 items-center gap-3 rounded-control px-3 text-sm", path.startsWith("/settings") ? "bg-surface font-medium shadow-1" : "text-text-2 hover:bg-hover")}>
-        <Icon name="settings" size={16} />
-        Settings
-      </Link>
+      <nav aria-label="Secondary" className="mt-auto flex flex-col gap-1">
+        <Link href="/tasks?archive=1" className="press flex h-9 items-center gap-2 rounded-control px-3 text-sm text-text-2 hover:bg-hover"><Icon name="archive" size={16} />Archive</Link>
+        <NavItem href="/settings" label="Settings" icon="settings" on={path.startsWith("/settings")} motionId="nav-on-2" />
+      </nav>
     </aside>
   );
 }
@@ -76,7 +76,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
     <MotionConfig reducedMotion="user">
       <ClickFX />
       <Sidebar path={path} />
-      <main className="min-h-dvh px-4 pt-6 pb-32 md:ml-60 md:px-8 md:pt-8 md:pb-12">{children}</main>
+      <main className="min-h-dvh px-4 pt-6 pb-32 md:ml-[232px] md:px-8 md:pt-6 md:pb-12">{children}</main>
       <TabBar path={path} />
       <Toaster />
     </MotionConfig>

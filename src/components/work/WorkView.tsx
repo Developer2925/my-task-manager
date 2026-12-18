@@ -8,7 +8,7 @@ import { toast } from "@/components/ui/Toast";
 import { api, refresh, useMe, useWork } from "@/lib/client/api";
 import { cn, nowHM, todayIn } from "@/lib/client/util";
 import { daysInMonth, fmtHM, monthOf, shiftMonth } from "@/lib/dates";
-import { breakdown, NO_PAY, summarize, travelOf, workedMin, type PayCfg } from "@/lib/hours";
+import { breakdown, NO_PAY, summarize, workedMin, type PayCfg } from "@/lib/hours";
 import { DayPanel } from "./DayPanel";
 import { HoursChart } from "./HoursChart";
 import { PayCard } from "./PayCard";
@@ -29,8 +29,12 @@ export function WorkView() {
   const target = me?.settings.targetDailyMin ?? 480;
   const pay = me?.settings.pay;
   const cfg = useMemo(() => ({ ...NO_PAY, ...pay }) as PayCfg, [pay]);
-  const days = useMemo(() => data?.days ?? [], [data]);
-  const byDate = useMemo(() => new Map(days.map((d) => [d.date, d])), [days]);
+  const raw = useMemo(() => data?.days ?? [], [data]);
+  const byDate = useMemo(() => new Map(raw.map((d) => [d.date, d])), [raw]);
+  const now = nowHM(tz);
+  // A day that is still open counts up to now, so the totals match the Today card.
+  const days = useMemo(() => raw.map((d) => (d.date === today && d.start && !d.end && d.kind !== "leave" ? { ...d, end: now > d.start ? now : d.start } : d)), [raw, today, now]);
+  const effByDate = useMemo(() => new Map(days.map((d) => [d.date, d])), [days]);
   const sum = useMemo(() => summarize({ month: m, days, prevDays: data?.prevDays ?? [], today, targetDailyMin: target, pay: cfg }), [m, days, data, today, target, cfg]);
   const len = daysInMonth(m);
   const selected = sel ?? (monthOf(today) === m ? today : `${m}-01`);
@@ -51,48 +55,62 @@ export function WorkView() {
 
   const panel = <DayPanel date={selected} day={byDate.get(selected)} onDone={() => setSel(null)} />;
   const delta = sum.deltaMin;
-  const stats: [string, string, string][] = [
-    [`${label.split(" ")[0]} so far`, fmtHM(sum.toDateMin), `${sum.daysWorked} days worked, ${sum.officeDays} at the office`],
-    ["Vs last month, same point", `${delta > 0 ? "+" : ""}${fmtHM(delta)}`, `last month ${fmtHM(sum.prevToDateMin)} by day ${Math.min(sum.throughDay, daysInMonth(shiftMonth(m, -1)))}`],
-    ["Average per worked day", fmtHM(sum.avgMin), `target ${fmtHM(target)}`],
-    ["Against target", `${sum.vsTargetMin > 0 ? "+" : ""}${fmtHM(sum.vsTargetMin)}`, `expected ${fmtHM(sum.expectedMin)} so far`],
+  const monthName = new Date(`${m}-01T00:00`).toLocaleDateString("en-GB", { month: "long" });
+  const prevName = new Date(`${shiftMonth(m, -1)}-01T00:00`).toLocaleDateString("en-GB", { month: "long" });
+  const asOfShort = new Date(`${monthOf(today) === m ? today : `${m}-${String(len).padStart(2, "0")}`}T00:00`).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
+  const full = days.filter((d) => d.kind === "full").length;
+  const half = days.filter((d) => d.kind === "half").length;
+  const leave = days.filter((d) => d.kind === "leave").length;
+  const stats: { label: string; value: string; sub: string; tone?: string }[] = [
+    { label: "Hours this month", value: fmtHM(sum.toDateMin), sub: `to ${asOfShort}${provisional ? ", today in progress" : ""}` },
+    { label: `Against ${prevName}, same point`, value: `${delta > 0 ? "+" : ""}${fmtHM(delta)}`, sub: `${fmtHM(sum.prevToDateMin)} through ${Math.min(sum.throughDay, daysInMonth(shiftMonth(m, -1)))} ${prevName.slice(0, 3)}`, tone: delta > 0 ? "text-done" : delta < 0 ? "text-accent-text" : "" },
+    { label: "Days worked", value: String(sum.daysWorked), sub: `${full} full, ${half} half, ${leave} leave` },
+    { label: "Against target", value: `${sum.vsTargetMin > 0 ? "+" : ""}${fmtHM(sum.vsTargetMin)}`, sub: `target ${fmtHM(sum.expectedMin)}, ${fmtHM(target)} per full day` },
   ];
+  const startAt = Math.max(0, (Number(selected.slice(8)) - 8) * 40);
 
   return (
-    <div className="mx-auto flex max-w-[1400px] flex-col gap-5">
+    <div className="mx-auto flex max-w-[1400px] flex-col gap-4">
       <header className="flex flex-wrap items-center gap-2">
-        <h1 className="mr-auto text-2xl font-semibold">Work</h1>
-        <div className="flex items-center"><IconButton label="Previous month" onClick={() => setMonth(shiftMonth(m, -1))}><Icon name="left" /></IconButton><span className="min-w-36 text-center text-sm font-medium">{label}</span><IconButton label="Next month" onClick={() => setMonth(shiftMonth(m, 1))}><Icon name="right" /></IconButton></div>
-        <a href={`/api/export?kind=work&month=${m}`} className="press inline-flex h-9 items-center gap-2 rounded-control border border-edge bg-surface px-4 text-sm font-medium hover:bg-hover"><Icon name="download" />Export CSV</a>
-        <Button variant="primary" onClick={clock}>{clockLabel}</Button>
+        <h1 className="mr-2 text-2xl leading-[30px] font-semibold">Work sheet</h1>
+        <IconButton label="Previous month" onClick={() => setMonth(shiftMonth(m, -1))}><Icon name="left" /></IconButton>
+        <span className="min-w-32 text-center text-sm font-semibold">{label}</span>
+        <IconButton label="Next month" onClick={() => setMonth(shiftMonth(m, 1))}><Icon name="right" /></IconButton>
+        <div className="ml-auto flex gap-2">
+          <a href={`/api/export?kind=work&month=${m}`} className="press inline-flex h-9 items-center rounded-control border border-edge bg-surface px-4 text-sm font-medium hover:bg-hover">Export CSV</a>
+          <Button variant="primary" onClick={clock}>{clockLabel}</Button>
+        </div>
       </header>
-      {provisional && <p className="text-xs text-text-3">{label} is in progress. Totals change as you enter days.</p>}
-      <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        {stats.map(([a, b, c]) => <div key={a} className="rounded-card bg-surface p-4 shadow-1"><dt className="text-xs text-text-3">{a}</dt><dd className="mono mt-1 text-2xl font-medium">{b}</dd><dd className="mt-1 text-xs text-text-3">{c}</dd></div>)}
+      <dl className="grid grid-cols-2 overflow-hidden rounded-card bg-surface shadow-1 lg:grid-cols-4">
+        {stats.map((x, i) => <div key={x.label} className={cn("flex flex-col gap-1 p-4", i > 0 && "lg:border-l lg:border-hairline", i % 2 === 1 && "border-l border-hairline lg:border-l", i > 1 && "border-t border-hairline lg:border-t-0")}><dt className="text-xs leading-4 text-text-2">{x.label}</dt><dd className={cn("mono text-[30px] leading-9 font-semibold", x.tone)}>{x.value}</dd><dd className="text-xs leading-4 text-text-2">{x.sub}</dd></div>)}
       </dl>
-      <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_24rem]">
-        <div className="flex min-w-0 flex-col gap-5">
-          <div className="rounded-card bg-surface p-4 shadow-1"><h2 className="mb-2 text-sm font-medium">Hours per day</h2><HoursChart month={m} len={len} days={days} target={target} selected={selected} onPick={setSel} /></div>
+      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_380px]">
+        <div className="flex min-w-0 flex-col gap-4">
+          <div className="rounded-card bg-surface p-4 shadow-1"><HoursChart month={m} len={len} days={days} prevDays={data?.prevDays ?? []} prevLabel={prevName} label={monthName} target={target} selected={selected} onPick={setSel} /></div>
           <PayCard sum={sum} cfg={cfg} monthLabel={label} asOf={asOf} />
-          <section className="rounded-card bg-surface p-2 shadow-1" aria-label="Days">
-            <Scroll className="max-h-[32rem]">
+          <section className="overflow-hidden rounded-card bg-surface shadow-1" aria-label="Days">
+            <Scroll className="max-h-[28rem]" startAt={startAt}>
               <table className="w-full min-w-[34rem] text-sm">
-                <thead><tr className="text-xs text-text-3"><th scope="col" className="px-3 py-2 text-left font-normal">Day</th><th scope="col" className="text-left font-normal">Kind</th><th scope="col" className="text-left font-normal">Time</th><th scope="col" className="text-right font-normal">Worked</th><th scope="col" className="text-right font-normal">Leave</th><th scope="col" className="px-3 text-right font-normal">Travel</th></tr></thead>
+                <thead className="sticky top-0 bg-surface"><tr className="text-xs text-text-2"><th scope="col" className="px-4 py-3 text-left font-normal">Date</th><th scope="col" className="text-left font-normal">Kind</th><th scope="col" className="text-left font-normal">Worked</th><th scope="col" className="text-left font-normal">Break</th><th scope="col" className="px-4 text-left font-normal">Hours</th></tr></thead>
                 <tbody>
                   {Array.from({ length: len }, (_, i) => {
                     const date = `${m}-${String(i + 1).padStart(2, "0")}`;
-                    const d = byDate.get(date);
-                    const wd = new Date(`${date}T00:00`).toLocaleDateString("en", { weekday: "short" });
+                    const d = effByDate.get(date);
+                    const open = !!byDate.get(date)?.start && !byDate.get(date)?.end;
+                    const wd = new Date(`${date}T00:00`).toLocaleDateString("en-GB", { weekday: "short" });
+                    const dd = new Date(`${date}T00:00`).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
                     const bd = d ? breakdown(d, target, cfg) : null;
+                    const min = d ? workedMin(d) : 0;
                     const on = date === selected;
+                    const quiet = !d || d.kind === "off" || d.kind === "leave" || d.kind === "holiday";
+                    const done = !!d?.start && !open;
                     return (
-                      <tr key={date} tabIndex={0} aria-selected={on} onClick={() => setSel(date)} onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), setSel(date))} className={cn("cursor-pointer border-t border-hairline hover:bg-hover", on && "bg-hover", date === today && "font-medium")}>
-                        <td className="px-3 py-2"><span className="mono">{String(i + 1).padStart(2, "0")}</span> <span className="text-text-3">{wd}</span></td>
-                        <td>{d ? <>{KIND[d.kind]}{d.atOffice && <Icon name="office" size={12} className="ml-1.5 inline text-text-3" />}</> : <span className="text-text-3">Not entered</span>}</td>
-                        <td className="mono text-text-2">{d?.start && d.end ? `${d.start}-${d.end}` : ""}</td>
-                        <td className="mono text-right">{d && workedMin(d) ? fmtHM(workedMin(d)) : ""}</td>
-                        <td className="mono text-right text-text-2">{bd && bd.paidLeaveMin + bd.unpaidLeaveMin ? `${fmtHM(bd.paidLeaveMin + bd.unpaidLeaveMin)} ${bd.paidLeaveMin ? "paid" : "unpaid"}` : ""}</td>
-                        <td className="mono px-3 text-right text-text-2">{d && travelOf(d) ? travelOf(d).toLocaleString("en") : ""}</td>
+                      <tr key={date} tabIndex={0} aria-selected={on} onClick={() => setSel(date)} onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), setSel(date))} className={cn("h-10 cursor-pointer hover:bg-hover", on && "bg-accent-tint hover:bg-accent-tint", quiet && "text-text-3")}>
+                        <td className="px-4 whitespace-nowrap"><span className={cn("mono mr-3 font-semibold", quiet && "font-normal")}>{dd}</span><span className="text-xs text-text-3">{wd}</span></td>
+                        <td><span className="flex items-center gap-2">{d ? `${KIND[d.kind]}${d.kind === "leave" && bd ? `, ${bd.paidLeaveMin ? "paid" : "unpaid"}` : ""}` : "Not entered"}{done && <Icon name="st-done" size={16} className="text-accent-text" />}{d?.atOffice && <Icon name="office" size={14} className="text-text-3" />}</span></td>
+                        <td className="mono text-xs text-text-2">{d?.start ? `${d.start}\u2013${open ? "now" : d.end ?? ""}` : ""}</td>
+                        <td className="mono text-xs text-text-2">{d?.breakStart && d.breakEnd ? `${d.breakStart}\u2013${d.breakEnd}` : d?.start ? "\u2013" : ""}</td>
+                        <td className="px-4"><span className="flex items-center gap-3"><span className={cn("mono w-10 shrink-0 text-right font-semibold", min === 0 && "font-normal")}>{d ? fmtHM(min) : ""}</span><span className={cn("h-1.5 w-24 shrink-0 overflow-hidden rounded-full bg-hover", !d && "invisible")}><span className="block h-full rounded-full bg-ink" style={{ width: `${Math.min(100, (min / (target * 1.25)) * 100)}%` }} /></span></span></td>
                       </tr>
                     );
                   })}
@@ -101,7 +119,7 @@ export function WorkView() {
             </Scroll>
           </section>
         </div>
-        {wide && <aside className="h-fit rounded-card bg-surface p-4 shadow-1 lg:sticky lg:top-8" aria-label="Day details">{panel}</aside>}
+        {wide && <aside className="h-fit rounded-card bg-surface p-4 shadow-1 lg:sticky lg:top-6" aria-label="Day details">{panel}</aside>}
       </div>
       {!wide && <Dialog open={sel !== null} onClose={() => setSel(null)} title="Day details">{panel}</Dialog>}
     </div>
