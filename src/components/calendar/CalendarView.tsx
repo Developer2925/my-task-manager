@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Button, IconButton } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Icon";
 import { Scroll } from "@/components/ui/Scroll";
@@ -8,6 +8,9 @@ import { Segmented } from "@/components/ui/Segmented";
 import { useEvents, useMe } from "@/lib/client/api";
 import { cn, nowHM, todayIn } from "@/lib/client/util";
 import { EventDialog, type EventPreset } from "./EventDialog";
+import { DayCard } from "./DayCard";
+import { EventTip, type Tip } from "./EventTip";
+import { usePopover } from "@/components/ui/Popover";
 import { chipStyle } from "@/lib/palette";
 import { TaskDialog } from "@/components/tasks/TaskDialog";
 import type { AccountView, EventView } from "@/lib/types";
@@ -67,6 +70,29 @@ export function CalendarView() {
   const [taskOpen, setTaskOpen] = useState(false);
   const [miniShift, setMiniShift] = useState(0);
   const color = (a: string) => me?.accounts.find((x) => x.id === a)?.color ?? 1;
+  // Hover card: mouse and keyboard focus only (touch has no hover), short delay in, instant out.
+  const [tip, setTip] = useState<Tip | null>(null);
+  const tipPop = useRef<HTMLDivElement>(null);
+  const tipTimer = useRef(0);
+  const keep = () => window.clearTimeout(tipTimer.current);
+  const hide = () => { window.clearTimeout(tipTimer.current); tipTimer.current = window.setTimeout(() => setTip(null), 150); };
+  const tipFor = (e: EventView) => {
+    const show = (el: HTMLElement, wait: number) => { window.clearTimeout(tipTimer.current); tipTimer.current = window.setTimeout(() => setTip({ e, r: el.getBoundingClientRect() }), wait); };
+    return {
+      onMouseEnter: (ev: React.MouseEvent<HTMLElement>) => { if (matchMedia("(hover: hover)").matches) show(ev.currentTarget, 300); },
+      onFocus: (ev: React.FocusEvent<HTMLElement>) => { if (ev.currentTarget.matches(":focus-visible")) show(ev.currentTarget, 0); },
+      onMouseLeave: hide,
+      onBlur: hide,
+    };
+  };
+  useEffect(() => {
+    const off = (e?: Event) => { if (e?.target instanceof Node && tipPop.current?.contains(e.target)) return; window.clearTimeout(tipTimer.current); setTip(null); };
+    const esc = (e: KeyboardEvent) => e.key === "Escape" && off();
+    window.addEventListener("scroll", off, true);
+    window.addEventListener("pointerdown", off, true);
+    window.addEventListener("keydown", esc);
+    return () => { window.clearTimeout(tipTimer.current); window.removeEventListener("scroll", off, true); window.removeEventListener("pointerdown", off, true); window.removeEventListener("keydown", esc); };
+  }, []);
 
   const byDay = useMemo(() => {
     const m = new Map<string, EventView[]>();
@@ -122,7 +148,7 @@ export function CalendarView() {
       </header>
       <div className="grid items-start gap-4 lg:grid-cols-[224px_minmax(0,1fr)]">
         <aside className="hidden flex-col gap-4 lg:flex">
-          <MiniMonth anchor={anchor} today={today} weekStart={weekStart} shift={miniShift} setShift={setMiniShift} onPick={goto} inView={(d) => d >= days[0] && d <= days[days.length - 1] && mode !== "month"} />
+          <MiniMonth anchor={anchor} today={today} weekStart={weekStart} shift={miniShift} setShift={setMiniShift} onPick={goto} accounts={me?.accounts ?? []} onEvent={openEvent} onAdd={(d) => openNew({ date: d })} inView={(d) => d >= days[0] && d <= days[days.length - 1] && mode !== "month"} />
           <Calendars accounts={me?.accounts ?? []} />
         </aside>
         <div className="flex min-w-0 flex-col gap-3">
@@ -146,7 +172,7 @@ export function CalendarView() {
                   return (
                     <div key={d} onClick={() => pick(d)} className={cn("min-h-24 cursor-pointer p-1", inRange(d) ? "bg-accent-tint" : dim ? "bg-page" : "bg-surface")}>
                       <button type="button" aria-pressed={inRange(d)} aria-label={`Select ${short(d)}`} className={cn("press mono flex size-6 items-center justify-center rounded-full text-xs", d === today ? "bg-accent text-white" : dim ? "text-text-3" : "", (d === lo || d === hi) && d !== today && "ring-2 ring-accent")}>{Number(d.slice(8))}</button>
-                      {ev.slice(0, 3).map((e) => <button key={e.id + d} type="button" onClick={(ev) => { ev.stopPropagation(); openEvent(e); }} className="mt-0.5 block w-full truncate rounded px-1 text-left text-xs" style={chipStyle(e.colorId, color(e.accountId))}>{e.allDay ? "" : `${e.start.slice(11, 16)} `}{e.title}</button>)}
+                      {ev.slice(0, 3).map((e) => <button key={e.id + d} type="button" {...tipFor(e)} onClick={(ev) => { ev.stopPropagation(); openEvent(e); }} className="mt-0.5 block w-full truncate rounded px-1 text-left text-xs" style={chipStyle(e.colorId, color(e.accountId))}>{e.allDay ? "" : `${e.start.slice(11, 16)} `}{e.title}</button>)}
                       {ev.length > 3 && <p className="px-1 text-xs text-text-3">+{ev.length - 3} more</p>}
                     </div>
                   );
@@ -162,7 +188,7 @@ export function CalendarView() {
               {days.some((d) => (byDay.get(d) ?? []).some((e) => e.allDay)) && (
                 <div className="grid border-b border-hairline" style={{ gridTemplateColumns: `3.5rem repeat(${days.length}, minmax(0,1fr))` }}>
                   <span className="py-1 pr-2 text-right text-xs text-text-3">All day</span>
-                  {days.map((d) => <div key={d} className="flex min-h-7 flex-col gap-0.5 border-l border-hairline p-0.5">{(byDay.get(d) ?? []).filter((e) => e.allDay).map((e) => <button key={e.id} type="button" onClick={() => openEvent(e)} className="truncate rounded-control px-2 py-0.5 text-left text-xs font-medium" style={chipStyle(e.colorId, color(e.accountId))}>{e.title}</button>)}</div>)}
+                  {days.map((d) => <div key={d} className="flex min-h-7 flex-col gap-0.5 border-l border-hairline p-0.5">{(byDay.get(d) ?? []).filter((e) => e.allDay).map((e) => <button key={e.id} type="button" {...tipFor(e)} onClick={() => openEvent(e)} className="truncate rounded-control px-2 py-0.5 text-left text-xs font-medium" style={chipStyle(e.colorId, color(e.accountId))}>{e.title}</button>)}</div>)}
                 </div>
               )}
               <Scroll className="max-h-[calc(100dvh-17rem)] min-h-80" startAt={8 * HOUR - 8}>
@@ -177,12 +203,26 @@ export function CalendarView() {
                     return (
                       <div key={d} className={cn("relative border-l border-hairline", d === today && "bg-accent-tint")} onClick={(ev) => { if (ev.target !== ev.currentTarget) return; const y = ev.clientY - ev.currentTarget.getBoundingClientRect().top; const h = Math.floor(y / HOUR); openNew({ date: d, start: `${pad(h)}:00`, end: `${pad(Math.min(23, h + 1))}:00` }); }}>
                         {Array.from({ length: 24 }, (_, h) => <div key={h} style={{ height: HOUR }} className="pointer-events-none border-t border-hairline first:border-t-0" />)}
-                        {pack(timed).map((s) => (
-                          <button key={s.e.id} type="button" onClick={() => openEvent(s.e)} className="press absolute overflow-hidden rounded-control px-2 py-1 text-left text-xs leading-4" style={{ top: (s.s / 60) * HOUR, height: Math.max(20, ((s.en - s.s) / 60) * HOUR - 2), left: `calc(${(s.col / s.cols) * 100}% + 2px)`, width: `calc(${100 / s.cols}% - 4px)`, ...chipStyle(s.e.colorId, color(s.e.accountId)) }}>
-                            <span className="block font-medium">{s.e.title}</span>
-                            <span className="mono block">{s.e.start.slice(11, 16)}&ndash;{s.e.end.slice(11, 16)}</span>
-                          </button>
-                        ))}
+                        {pack(timed).map((s) => {
+                          const h = Math.max(20, ((s.en - s.s) / 60) * HOUR - 2), short = h < 40;
+                          const st = s.e.start.slice(11, 16);
+                          return (
+                            <button key={s.e.id} type="button" {...tipFor(s.e)} onClick={() => openEvent(s.e)} className={cn("press absolute flex overflow-hidden rounded-control px-2 text-left text-xs leading-4", short ? "items-center gap-1.5" : "flex-col py-1")} style={{ top: (s.s / 60) * HOUR, height: h, left: `calc(${(s.col / s.cols) * 100}% + 2px)`, width: `calc(${100 / s.cols}% - 4px)`, ...chipStyle(s.e.colorId, color(s.e.accountId)) }}>
+                              {/* The time never shrinks and never cuts mid-line; a long title is clamped with an ellipsis instead. */}
+                              {short ? (
+                                <>
+                                  <span className="min-w-0 flex-1 truncate font-medium">{s.e.title}</span>
+                                  <span className="mono shrink-0">{st}</span>
+                                </>
+                              ) : (
+                                <span className="@container flex w-full min-w-0 flex-col">
+                                  <span className="font-medium break-words" style={{ display: "-webkit-box", WebkitBoxOrient: "vertical", WebkitLineClamp: Math.max(1, Math.floor((h - 24) / 16)), overflow: "hidden" }}>{s.e.title}</span>
+                                  <span className="mono whitespace-nowrap"><span className="@[5.5rem]:hidden">{st}</span><span className="hidden @[5.5rem]:inline">{st}&ndash;{s.e.end.slice(11, 16)}</span></span>
+                                </span>
+                              )}
+                            </button>
+                          );
+                        })}
                         {d === today && <span aria-hidden className="pointer-events-none absolute right-0 left-0 z-10 h-0.5 bg-accent" style={{ top: nowTop }}><span className="absolute -top-[3px] -left-1 size-2 rounded-full bg-accent" /></span>}
                       </div>
                     );
@@ -195,13 +235,23 @@ export function CalendarView() {
           {!isLoading && (data?.events.length ?? 0) === 0 && <p className="text-center text-sm text-text-3">No events in this range. Click a day or press New event.</p>}
         </div>
       </div>
+      <EventTip tip={tip} me={me} pop={tipPop} onEnter={keep} onLeave={hide} />
       <EventDialog event={edit} preset={preset} open={open} onClose={() => { setOpen(false); setRange(null); }} />
       <TaskDialog task={null} open={taskOpen} preset={taskPreset} onClose={() => { setTaskOpen(false); setRange(null); }} />
     </div>
   );
 }
 
-function MiniMonth({ anchor, today, weekStart, shift, setShift, onPick, inView }: { anchor: string; today: string; weekStart: number; shift: number; setShift: (n: number) => void; onPick: (d: string) => void; inView: (d: string) => boolean }) {
+function MiniMonth({ anchor, today, weekStart, shift, setShift, onPick, accounts, onEvent, onAdd, inView }: { anchor: string; today: string; weekStart: number; shift: number; setShift: (n: number) => void; onPick: (d: string) => void; accounts: AccountView[]; onEvent: (e: EventView) => void; onAdd: (d: string) => void; inView: (d: string) => boolean }) {
+  const { anchor: cell, pop, pos, showAt, close } = usePopover<HTMLButtonElement>(380, 300);
+  const [day, setDay] = useState<string | null>(null);
+  const choose = (d: string, el: HTMLButtonElement) => {
+    if (pos && day === d) return close();
+    setDay(d);
+    onPick(d);
+    showAt(el);
+  };
+  const done = () => { close(); cell.current?.focus(); };
   const a = parse(anchor);
   const first = new Date(a.getFullYear(), a.getMonth() + shift, 1);
   const off = (first.getDay() - weekStart + 7) % 7;
@@ -221,12 +271,13 @@ function MiniMonth({ anchor, today, weekStart, shift, setShift, onPick, inView }
           const band = inView(d);
           const col = i % 7;
           return (
-            <button key={d} type="button" onClick={() => onPick(d)} aria-label={parse(d).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" })} aria-current={d === today ? "date" : undefined} className={cn("press mono flex h-7 items-center justify-center text-xs", band && "bg-hover", band && col === 0 && "rounded-l-control", band && col === 6 && "rounded-r-control")}>
+            <button key={d} type="button" aria-haspopup="dialog" aria-expanded={!!pos && day === d} onClick={(e) => choose(d, e.currentTarget)} aria-label={parse(d).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" })} aria-current={d === today ? "date" : undefined} className={cn("press mono flex h-7 items-center justify-center text-xs", band && "bg-hover", band && col === 0 && "rounded-l-control", band && col === 6 && "rounded-r-control")}>
               <span className={cn("flex size-7 items-center justify-center rounded-full", d === today ? "bg-ink font-semibold text-on-ink" : dim ? "text-text-3" : "text-text")}>{Number(d.slice(8))}</span>
             </button>
           );
         })}
       </div>
+      {pos && day && <DayCard day={day} pos={pos} pop={pop} accounts={accounts} onClose={done} onEvent={(e) => { close(); onEvent(e); }} onAdd={(d) => { close(); onAdd(d); }} />}
     </section>
   );
 }

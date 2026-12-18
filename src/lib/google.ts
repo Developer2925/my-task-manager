@@ -166,10 +166,17 @@ export async function listEvents(a: AccDoc, calId: string, from: string, to: str
   const j = await g<{ items: GEvent[] }>(a, `/calendars/${enc(calId)}/events?${q}`);
   return j.items.filter((e) => e.status !== "cancelled").map((e) => norm(a, calId, e));
 }
+// Events are listed and shown as wall-clock time in the calendar's own zone, so a timed write must be read in that zone too.
+// Using the user's setting here would shift the event (and can move it to another day) when it comes back.
+async function inCalendarZone(a: AccDoc, calId: string, i: EventInput): Promise<EventInput> {
+  if (i.allDay !== false || !i.start) return i;
+  const c = await g<{ timeZone?: string }>(a, `/calendars/${enc(calId)}`).catch(() => null);
+  return c?.timeZone ? { ...i, timeZone: c.timeZone } : i;
+}
 export const insertEvent = async (a: AccDoc, calId: string, i: EventInput) =>
-  norm(a, calId, await g<GEvent>(a, `/calendars/${enc(calId)}/events`, { method: "POST", body: JSON.stringify(toGoogle(i)) }));
+  norm(a, calId, await g<GEvent>(a, `/calendars/${enc(calId)}/events`, { method: "POST", body: JSON.stringify(toGoogle(await inCalendarZone(a, calId, i))) }));
 export const patchEvent = async (a: AccDoc, calId: string, id: string, i: EventInput) =>
-  norm(a, calId, await g<GEvent>(a, `/calendars/${enc(calId)}/events/${enc(id)}`, { method: "PATCH", body: JSON.stringify(toGoogle(i)) }));
+  norm(a, calId, await g<GEvent>(a, `/calendars/${enc(calId)}/events/${enc(id)}`, { method: "PATCH", body: JSON.stringify(toGoogle(await inCalendarZone(a, calId, i))) }));
 export const deleteEvent = (a: AccDoc, calId: string, id: string) => g<void>(a, `/calendars/${enc(calId)}/events/${enc(id)}`, { method: "DELETE" });
 
 export async function findAccount(userId: Types.ObjectId, id: string): Promise<AccDoc> {

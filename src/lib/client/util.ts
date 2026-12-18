@@ -64,3 +64,22 @@ export const endAfterStartTime = (oldStart: string, end: string, newStart: strin
   const m = mins(end) + mins(newStart) - mins(oldStart);
   return m < 0 || m > 1439 ? end : `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
 };
+
+export type LinkPart = { text: string; url?: string };
+// Split text into plain and http(s) link parts. Only http and https are ever linked.
+export function splitLinks(text: string): LinkPart[] {
+  const out: LinkPart[] = [];
+  let at = 0;
+  for (const m of text.matchAll(/https?:\/\/[^\s<>"']+/g)) {
+    let u = m[0];
+    u = u.replace(/[.,;:!?]+$/, "");
+    while (u.endsWith(")") && (u.match(/\)/g) ?? []).length > (u.match(/\(/g) ?? []).length) u = u.slice(0, -1);
+    try { if (!/^https?:$/.test(new URL(u).protocol)) continue; } catch { continue; }
+    const i = m.index ?? 0;
+    if (i > at) out.push({ text: text.slice(at, i) });
+    out.push({ text: u, url: u });
+    at = i + u.length;
+  }
+  if (at < text.length) out.push({ text: text.slice(at) });
+  return out;
+}

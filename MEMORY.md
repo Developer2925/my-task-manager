@@ -123,6 +123,16 @@ Scope read: `mePatch.settings.timeZone` (now accepts `""` = follow device), mode
 Scope read: `ui/DatePicker`, `ui/TimePicker`, `ui/Popover`, `normTime`, end-follows-start helpers, 4 call sites.
 - No finding. Client-only UI, no new route or sink. Free-typed time is normalised by `normTime` (regex, range check) and invalid input reverts; dates only come from a generated grid. Server schemas for event/task/work times are unchanged and still validate. Test: `lib/client/util.test.ts`.
 - Not covered: keyboard/screen-reader pass with a real assistive tool.
+### 2026-12-18 — inline audit, timed event writes use the calendar's zone (diff-scoped, no agents)
+Scope read: `inCalendarZone` in `lib/google.ts`, callers (event routes, `taskEvents`).
+- No finding. One extra read, `GET /calendars/{id}`, on the already ownership- and write-checked calendar id, URL-encoded; failure falls back to the client zone. No new input accepted.
+- Behaviour fix, not a vulnerability: events were written in the user's zone setting but shown in the calendar's zone, so edits looked unsaved (or moved day). Not unit-tested: needs a Google call; verify by editing an event.
+### 2026-12-18 — inline audit, event hover card (diff-scoped, no agents)
+Scope read: `calendar/EventTip.tsx`, hover wiring in `CalendarView`.
+- No finding. Read-only, client-only. Event title, location and description come from Google and render as React text (no HTML sink).
+### 2026-12-18 — inline audit, clickable links in event text (diff-scoped, no agents)
+Scope read: `splitLinks` / `ui/Linked`, hover card, event dialog link row, `Textarea` Ctrl/Cmd+Enter.
+- No finding. Links come from Google-controlled text, so only `http:` and `https:` are ever turned into anchors (validated with `new URL`), always `target=_blank rel="noopener noreferrer"`; `javascript:` and other schemes stay plain text. Test: `lib/client/util.test.ts`. The hover card now takes the pointer so links are clickable.
 - `npm audit --omit=dev`: 0 vulnerabilities.
 - Open (Medium, accepted for now): no rate limiting on API or OAuth start.
 - Open (Low): sessions are stateless 30-day JWTs, so logout does not revoke a stolen cookie.
@@ -131,4 +141,5 @@ Scope read: `ui/DatePicker`, `ui/TimePicker`, `ui/Popover`, `normTime`, end-foll
 - 2026-12-18 landing (`/`, `components/landing`): public route, reads the session only to redirect; the preview sends no requests and stores nothing; no new input reaches a server. No finding.
 - 2026-12-18 landing rework (laptop frame, desktop demo, nav, cursor removal, hero CTA to /login, `suppressHydrationWarning` on body for extension-injected attributes): front-end only, no new server input, no new network call, no dangerouslySetInnerHTML. No finding.
 - 2026-12-18 login bug (not a vulnerability): `Response.redirect()` headers are immutable, so appending the session Set-Cookie threw and the callback fell into `/login?error=oauth`. Fixed with `redirectTo()` (mutable headers), test first. Diff-scoped review of the callback: cookie attributes, state check and scoping unchanged. No finding.
+- 2026-12-18 mini-month day card (`DayCard.tsx`, `MiniMonth`): read-only list from the existing `GET /api/events` (session-scoped, unchanged); titles render as React text (no dangerouslySetInnerHTML); "Add event" and row clicks only open the existing dialogs, which keep their server validation. No new endpoint, no new input. No finding.
 - Not covered: real Google flows, deployed headers/proxy behaviour, IDOR with two real users (dev login makes one user).

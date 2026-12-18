@@ -29,3 +29,17 @@ describe("keep event length", () => {
     expect(endAfterStartTime("09:00", "10:00", "14:30", false)).toBe("10:00");
   });
 });
+
+import { splitLinks } from "./util";
+describe("splitLinks", () => {
+  it("links http(s) urls and trims trailing punctuation", () => {
+    expect(splitLinks("Join https://meet.google.com/abc-def. Then (see https://a.com/x_(y)) ok")).toEqual([
+      { text: "Join " }, { text: "https://meet.google.com/abc-def", url: "https://meet.google.com/abc-def" },
+      { text: ". Then (see " }, { text: "https://a.com/x_(y)", url: "https://a.com/x_(y)" }, { text: ") ok" },
+    ]);
+  });
+  it("leaves other schemes and plain text alone", () => {
+    expect(splitLinks("javascript:alert(1) ftp://x.y no link")).toEqual([{ text: "javascript:alert(1) ftp://x.y no link" }]);
+    expect(splitLinks("")).toEqual([]);
+  });
+});

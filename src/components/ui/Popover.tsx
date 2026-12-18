@@ -5,6 +5,20 @@ import { cn } from "@/lib/client/util";
 
 export type Pos = { top?: number; bottom?: number; left?: number; right?: number; minWidth: number; maxH: number };
 
+// Where a panel goes relative to an anchor rect: below it, or above when there is more room there.
+export function placeAround(r: DOMRect, cap: number, width: number): Pos | null {
+  if (r.bottom < 0 || r.top > innerHeight) return null;
+  const below = innerHeight - r.bottom, above = r.top;
+  const up = below < Math.min(cap, 260) && above > below;
+  const alignRight = r.left + width > innerWidth && r.right > width;
+  return {
+    ...(up ? { bottom: innerHeight - r.top + 4 } : { top: r.bottom + 4 }),
+    ...(alignRight ? { right: Math.max(8, innerWidth - r.right) } : { left: Math.max(8, r.left) }),
+    minWidth: r.width,
+    maxH: Math.max(120, Math.min(cap, (up ? above : below) - 16)),
+  };
+}
+
 // Anchored popover state: opens below (or above) the anchor, follows scroll/resize, closes on outside press.
 export function usePopover<E extends HTMLElement = HTMLButtonElement>(cap = 320, width = 240) {
   const anchor = useRef<E>(null);
@@ -15,19 +29,11 @@ export function usePopover<E extends HTMLElement = HTMLButtonElement>(cap = 320,
   const measure = (): Pos | null => {
     const el = anchor.current;
     if (!el) return null;
-    const r = el.getBoundingClientRect();
-    if (r.bottom < 0 || r.top > innerHeight) return null;
-    const below = innerHeight - r.bottom, above = r.top;
-    const up = below < Math.min(cap, 260) && above > below;
-    const alignRight = r.left + width > innerWidth && r.right > width;
-    return {
-      ...(up ? { bottom: innerHeight - r.top + 4 } : { top: r.bottom + 4 }),
-      ...(alignRight ? { right: innerWidth - r.right } : { left: r.left }),
-      minWidth: r.width,
-      maxH: Math.max(120, Math.min(cap, (up ? above : below) - 16)),
-    };
+    return placeAround(el.getBoundingClientRect(), cap, width);
   };
   const show = () => setPos(measure());
+  // For one popover shared by many triggers (e.g. each date cell): anchor to whichever was clicked.
+  const showAt = (el: E) => { anchor.current = el; setPos(measure()); };
   const close = () => setPos(null);
 
   useEffect(() => {
@@ -41,7 +47,7 @@ export function usePopover<E extends HTMLElement = HTMLButtonElement>(cap = 320,
     // eslint-disable-next-line react-hooks/exhaustive-deps -- measure only reads refs and constants
   }, [open]);
 
-  return { anchor, pop, pos, open, show, close };
+  return { anchor, pop, pos, open, show, showAt, close };
 }
 
 export function Panel({ pop, pos, className, children, ...rest }: { pop: React.RefObject<HTMLDivElement | null>; pos: Pos } & React.HTMLAttributes<HTMLDivElement>) {

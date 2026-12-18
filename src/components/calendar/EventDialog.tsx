@@ -10,7 +10,7 @@ import { Icon } from "@/components/ui/Icon";
 import { toast } from "@/components/ui/Toast";
 import { ColorPicker } from "@/components/ui/ColorPicker";
 import { api, refresh, useMe } from "@/lib/client/api";
-import { addDays, endAfterStartDate, endAfterStartTime, zoneOf } from "@/lib/client/util";
+import { addDays, endAfterStartDate, endAfterStartTime, splitLinks, zoneOf } from "@/lib/client/util";
 import type { EventView, Me } from "@/lib/types";
 
 const writable = (r: string) => r === "owner" || r === "writer";
@@ -107,6 +107,9 @@ function EventForm({ me, event, preset, onClose }: { me: Me; event: EventView | 
         <div className="flex flex-col gap-1.5"><p className="text-xs font-medium text-text-2">Colour</p><ColorPicker label="Event colour" value={f.colorId} onChange={(v) => set("colorId", v)} defaultColor={acct?.color ?? 1} /><p className="text-xs text-text-3">Saved to Google Calendar. Without one, the account colour is used.</p></div>
         <Field label="Location">{(id) => <Input id={id} value={f.location} onChange={(e) => set("location", e.target.value)} maxLength={300} />}</Field>
         <Field label="Description">{(id) => <Textarea id={id} value={f.description} onChange={(e) => set("description", e.target.value)} maxLength={5000} />}</Field>
+        {splitLinks(f.description).some((x) => x.url) && (
+          <p className="-mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-text-3">Links:{splitLinks(f.description).filter((x) => x.url).map((x, i) => <a key={i} href={x.url} target="_blank" rel="noopener noreferrer" className="max-w-full truncate text-accent-text underline underline-offset-2 hover:opacity-80">{x.text.replace(/^https?:\/\//, "")}</a>)}</p>
+        )}
         {acct?.isDev && <p className="text-xs text-text-3">The local dev account has no Google calendar, so saving will be refused. Connect a real account in Settings.</p>}
         {err && <p role="alert" className="text-sm text-accent-text">{err}</p>}
         <div className="flex items-center gap-2">

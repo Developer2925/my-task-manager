@@ -16,7 +16,21 @@ export function Field({ label, hint, error, children, className }: { label: stri
 }
 
 export const Input = ({ className, ...p }: React.InputHTMLAttributes<HTMLInputElement>) => <input {...p} className={cn(control, p.type === "time" || p.type === "number" ? "mono" : "", className)} />;
-export const Textarea = ({ className, ...p }: React.TextareaHTMLAttributes<HTMLTextAreaElement>) => <textarea {...p} className={cn(control, "h-auto min-h-20 py-2", className)} />;
+// Ctrl/Cmd+Enter adds a new line (browsers do nothing with it by default).
+export const Textarea = ({ className, onKeyDown, ...p }: React.TextareaHTMLAttributes<HTMLTextAreaElement>) => (
+  <textarea
+    {...p}
+    onKeyDown={(e) => {
+      onKeyDown?.(e);
+      if (e.defaultPrevented || e.key !== "Enter" || !(e.metaKey || e.ctrlKey)) return;
+      e.preventDefault();
+      const t = e.currentTarget;
+      t.setRangeText("\n", t.selectionStart, t.selectionEnd, "end");
+      t.dispatchEvent(new Event("input", { bubbles: true }));
+    }}
+    className={cn(control, "h-auto min-h-20 py-2", className)}
+  />
+);
 
 export function Toggle({ checked, onChange, label }: { checked: boolean; onChange: (v: boolean) => void; label: string }) {
   return (
