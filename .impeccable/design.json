@@ -1,0 +1,238 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-18T07:37:57Z",
+  "title": "Design System: My Task Manager",
+  "extensions": {
+    "colorMeta": {
+      "vermilion": {
+        "role": "primary",
+        "displayName": "Vermilion",
+        "canonical": "hsl(9 70% 45%)",
+        "tonalRamp": [
+          "hsl(9 70% 15%)",
+          "hsl(9 70% 24%)",
+          "hsl(9 70% 33%)",
+          "hsl(9 70% 42%)",
+          "hsl(9 70% 54%)",
+          "hsl(9 70% 68%)",
+          "hsl(9 70% 82%)",
+          "hsl(9 70% 95%)"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Ink",
+        "canonical": "hsl(34 12% 10%)",
+        "tonalRamp": [
+          "hsl(34 9% 15%)",
+          "hsl(34 9% 24%)",
+          "hsl(34 9% 33%)",
+          "hsl(34 9% 42%)",
+          "hsl(34 9% 54%)",
+          "hsl(34 9% 68%)",
+          "hsl(34 9% 82%)",
+          "hsl(34 9% 95%)"
+        ]
+      },
+      "page": {
+        "role": "neutral",
+        "displayName": "Tinted Paper",
+        "canonical": "hsl(40 14% 95%)",
+        "tonalRamp": [
+          "hsl(40 14% 15%)",
+          "hsl(40 14% 24%)",
+          "hsl(40 14% 33%)",
+          "hsl(40 14% 42%)",
+          "hsl(40 14% 54%)",
+          "hsl(40 14% 68%)",
+          "hsl(40 14% 82%)",
+          "hsl(40 14% 95%)"
+        ]
+      },
+      "doing": {
+        "role": "status",
+        "displayName": "Doing Blue",
+        "canonical": "hsl(212 60% 36%)",
+        "tonalRamp": [
+          "hsl(212 55% 15%)",
+          "hsl(212 55% 24%)",
+          "hsl(212 55% 33%)",
+          "hsl(212 55% 42%)",
+          "hsl(212 55% 54%)",
+          "hsl(212 55% 68%)",
+          "hsl(212 55% 82%)",
+          "hsl(212 55% 95%)"
+        ]
+      },
+      "done": {
+        "role": "status",
+        "displayName": "Done Green",
+        "canonical": "hsl(150 45% 26%)",
+        "tonalRamp": [
+          "hsl(150 40% 15%)",
+          "hsl(150 40% 24%)",
+          "hsl(150 40% 33%)",
+          "hsl(150 40% 42%)",
+          "hsl(150 40% 54%)",
+          "hsl(150 40% 68%)",
+          "hsl(150 40% 82%)",
+          "hsl(150 40% 95%)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "title": {
+        "displayName": "Title",
+        "purpose": "Page titles."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "All interface text."
+      },
+      "figure": {
+        "displayName": "Figure",
+        "purpose": "Times, hours and counts in Geist Mono with tabular figures."
+      }
+    },
+    "shadows": [
+      {
+        "name": "shadow-1",
+        "value": "0 1px 2px hsl(34 20% 10% / 0.08)",
+        "purpose": "Cards."
+      },
+      {
+        "name": "shadow-2",
+        "value": "0 6px 16px -4px hsl(34 20% 10% / 0.14)",
+        "purpose": "Menus, dragged cards, range bar."
+      },
+      {
+        "name": "shadow-3",
+        "value": "0 16px 40px -12px hsl(34 20% 10% / 0.22)",
+        "purpose": "Dialogs, popovers, floating tab bar."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease-out",
+        "value": "cubic-bezier(0.23, 1, 0.32, 1)",
+        "purpose": "Entering and feedback."
+      },
+      {
+        "name": "ease-in-out",
+        "value": "cubic-bezier(0.77, 0, 0.175, 1)",
+        "purpose": "On-screen movement."
+      },
+      {
+        "name": "t-fast",
+        "value": "120ms",
+        "purpose": "Press and hover."
+      },
+      {
+        "name": "t-base",
+        "value": "200ms",
+        "purpose": "Menus, dialogs, tabs."
+      },
+      {
+        "name": "t-slow",
+        "value": "280ms",
+        "purpose": "Page and view switches."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "md",
+        "value": "768px"
+      },
+      {
+        "name": "lg",
+        "value": "1024px"
+      },
+      {
+        "name": "xl",
+        "value": "1280px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The one main action on a screen.",
+      "html": "<button class=\"ds-btn\">Save day</button>",
+      "css": ".ds-btn{height:36px;padding:0 16px;border:0;border-radius:8px;background:hsl(34 12% 10%);color:hsl(40 20% 98%);font:500 14px Geist,system-ui,sans-serif;cursor:pointer;transition:transform 120ms cubic-bezier(.23,1,.32,1),opacity 120ms}.ds-btn:hover{opacity:.9}.ds-btn:active{transform:scale(.97)}.ds-btn:focus-visible{outline:2px solid hsl(9 70% 45%);outline-offset:2px}"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Supporting action beside a primary.",
+      "html": "<button class=\"ds-btn2\">Cancel</button>",
+      "css": ".ds-btn2{height:36px;padding:0 16px;border:1px solid hsl(34 7% 54%);border-radius:8px;background:hsl(40 20% 98%);color:hsl(34 12% 10%);font:500 14px Geist,system-ui,sans-serif;cursor:pointer}.ds-btn2:hover{background:hsl(38 12% 90%)}.ds-btn2:focus-visible{outline:2px solid hsl(9 70% 45%);outline-offset:2px}"
+    },
+    {
+      "name": "Field",
+      "kind": "input",
+      "refersTo": "field",
+      "description": "Text field with the label above.",
+      "html": "<label class=\"ds-lab\">Title<input class=\"ds-in\" value=\"Call clinic\"></label>",
+      "css": ".ds-lab{display:flex;flex-direction:column;gap:4px;font:500 12px Geist,system-ui,sans-serif;color:hsl(34 8% 32%)}.ds-in{height:36px;padding:0 12px;border:1px solid hsl(34 7% 54%);border-radius:8px;background:hsl(40 20% 98%);color:hsl(34 12% 10%);font:400 14px Geist,system-ui,sans-serif}.ds-in:focus-visible{outline:2px solid hsl(9 70% 45%);outline-offset:2px}"
+    },
+    {
+      "name": "Task Card",
+      "kind": "card",
+      "refersTo": "card",
+      "description": "A task on the board.",
+      "html": "<div class=\"ds-card\"><p class=\"ds-t\">Prepare invoice batch</p><p class=\"ds-m\">Today \u00b7 18:00</p></div>",
+      "css": ".ds-card{padding:12px;border-radius:12px;background:hsl(40 20% 98%);box-shadow:0 1px 2px hsl(34 20% 10% / .08);font-family:Geist,system-ui,sans-serif}.ds-t{margin:0;font:500 14px Geist,system-ui,sans-serif;color:hsl(34 12% 10%)}.ds-m{margin:4px 0 0;font:400 12px Geist,system-ui,sans-serif;color:hsl(34 7% 42%)}"
+    },
+    {
+      "name": "Status Chip",
+      "kind": "chip",
+      "refersTo": "card",
+      "description": "Status, always with an icon and a label.",
+      "html": "<span class=\"ds-chip\">Doing</span>",
+      "css": ".ds-chip{display:inline-flex;align-items:center;height:22px;padding:0 8px;border-radius:999px;background:hsl(212 40% 93%);color:hsl(212 60% 36%);font:500 12px Geist,system-ui,sans-serif}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Desk Ledger",
+    "overview": "A planner and a ledger on tinted paper: ruled rows, ink text, one red seal. The chrome stays quiet so the owner's own data carries the colour: account hues, status marks, the hours chart. It serves a task, not a pitch (Operate mode), so speed, scanability and trust in the numbers outrank spectacle.",
+    "keyCharacteristics": [
+      "Neutral warm-graphite surfaces, hairlines, one accent used rarely.",
+      "Everything on one scale: no value outside the tokens.",
+      "Dense but breathable: rows 36\u201344 px, more space between groups than inside them.",
+      "Motion confirms an action and never loops."
+    ],
+    "rules": [
+      {
+        "name": "The One Seal Rule",
+        "body": "Vermilion marks selection, the seal, focus and one key number per screen. It never fills a large area and never decorates.",
+        "section": "colors"
+      },
+      {
+        "name": "The Role Rule",
+        "body": "A component that names a colour instead of a role is a bug.",
+        "section": "colors"
+      },
+      {
+        "name": "The No-Card-Border Rule",
+        "body": "Cards have no borders. Hairlines remain only as dividers inside a card or between sidebar and content. Form controls keep their control-edge outline because it identifies the control.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do reference colour roles and the spacing, radius and shadow scales.",
+      "Do pair every status and day kind with an icon and a text label.",
+      "Do put hours and times in Geist Mono with tabular figures.",
+      "Do use the custom Dropdown, DatePicker and TimePicker for any new selector."
+    ],
+    "donts": [
+      "Don't add borders to cards, or shadows to anything that does not float.",
+      "Don't use select, type=date or type=time.",
+      "Don't use gradients, glow, emoji, exclamation marks or tracked uppercase labels.",
+      "Don't use the seal for anything but a saved work day.",
+      "Don't introduce Japanese text, fonts or kanji motifs."
+    ]
+  }
+}

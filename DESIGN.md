@@ -1,176 +1,203 @@
-# DESIGN
+---
+name: My Task Manager
+description: A desk ledger and planner for tasks, Google Calendars and a work sheet. Calm, exact, a little warm.
+colors:
+  page: "hsl(40 14% 95%)"
+  surface: "hsl(40 20% 98%)"
+  hover: "hsl(38 12% 90%)"
+  control-edge: "hsl(34 7% 54%)"
+  ink: "hsl(34 12% 10%)"
+  on-ink: "hsl(40 20% 98%)"
+  text-secondary: "hsl(34 8% 32%)"
+  text-tertiary: "hsl(34 7% 42%)"
+  vermilion: "hsl(9 70% 45%)"
+  vermilion-text: "hsl(9 72% 38%)"
+  vermilion-tint: "hsl(9 60% 95%)"
+  doing: "hsl(212 60% 36%)"
+  blocked: "hsl(30 80% 30%)"
+  done: "hsl(150 45% 26%)"
+typography:
+  title:
+    fontFamily: "Geist, system-ui, sans-serif"
+    fontSize: "24px"
+    fontWeight: 600
+    lineHeight: 1.2
+  section:
+    fontFamily: "Geist, system-ui, sans-serif"
+    fontSize: "16px"
+    fontWeight: 600
+    lineHeight: 1.2
+  body:
+    fontFamily: "Geist, system-ui, sans-serif"
+    fontSize: "14px"
+    fontWeight: 400
+    lineHeight: 1.5
+  label:
+    fontFamily: "Geist, system-ui, sans-serif"
+    fontSize: "12px"
+    fontWeight: 500
+    lineHeight: 1.5
+  figure:
+    fontFamily: "Geist Mono, ui-monospace, monospace"
+    fontSize: "14px"
+    fontWeight: 400
+    lineHeight: 1.5
+rounded:
+  control: "8px"
+  card: "12px"
+  dialog: "16px"
+  pill: "999px"
+spacing:
+  xs: "4px"
+  sm: "8px"
+  md: "16px"
+  lg: "24px"
+  xl: "32px"
+components:
+  button-primary:
+    backgroundColor: "{colors.ink}"
+    textColor: "{colors.on-ink}"
+    rounded: "{rounded.control}"
+    height: "36px"
+    padding: "0 16px"
+  button-secondary:
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.control}"
+    height: "36px"
+  field:
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.control}"
+    height: "36px"
+    padding: "0 12px"
+  card:
+    backgroundColor: "{colors.surface}"
+    rounded: "{rounded.card}"
+    padding: "12px"
+  dialog:
+    backgroundColor: "{colors.surface}"
+    rounded: "{rounded.dialog}"
+---
 
-Register: product (Operate). World: desk ledger and planner. Character: calm, exact, a little warm.
-Signature: the red **hanko** seal on completed work days.
+# Design System: My Task Manager
 
-## 1. Principles
-1. Chrome is quiet. Neutral tinted-paper surfaces, hairlines, one accent.
-2. Richness lives in content: account colours, status marks, the hours chart, the seal.
-3. Everything on one scale. No value outside the tokens below.
-4. Dense but breathable. Rows 36–44 px, groups separated by more space than their insides.
-5. Motion confirms. It never loops.
+## Overview
+**Creative North Star: "The Desk Ledger"**
 
-## 2. Colour (HSL, defined once in `globals.css`)
+A planner and a ledger on tinted paper: ruled rows, ink text, one red seal. The chrome stays quiet so the owner's own data carries the colour: account hues, status marks, the hours chart. It serves a task, not a pitch (Operate mode), so speed, scanability and trust in the numbers outrank spectacle.
 
-### Neutral ramp (warm graphite, hue 34)
-| Token | Value | Use |
-|-------|-------|-----|
-| `--n-50` | `40 20% 98%` | raised surface (cards, dialogs) |
-| `--n-100` | `40 14% 95%` | page background |
-| `--n-200` | `38 12% 90%` | hairline, row divider, hover fill |
-| `--n-300` | `36 10% 82%` | decorative border |
-| `--n-400` | `34 7% 54%` | **control edge** (3:1 on `n-50`) |
-| `--n-500` | `34 7% 42%` | tertiary text (≥ 4.5:1) |
-| `--n-600` | `34 8% 32%` | secondary text |
-| `--n-700` | `34 9% 22%` | strong secondary |
-| `--n-800` | `34 10% 15%` | hover on ink |
-| `--n-900` | `34 12% 10%` | primary text, ink buttons |
+The one signature is the **hanko seal**, a small vermilion ring with a check that stamps a completed work day. It is used on the ledger and the day panel header and nowhere else. The brand mark is a separate thing: a seal ring with a check breaking out of it.
 
-Three text roles only: `--text` (n-900), `--text-2` (n-600), `--text-3` (n-500).
+Rejected looks: purple or blue gradient SaaS dashboards, glass, glow and neon, bento for its own sake, emoji as icons, greeting headlines, "AI-powered" language, streaks and confetti for ordinary work. English only: no Japanese text, fonts or kanji motifs.
 
-### Accent: vermilion (seal red)
-| Token | Value | Use |
-|-------|-------|-----|
-| `--a-100` | `9 60% 95%` | selected tint |
-| `--a-200` | `9 55% 88%` | selected border tint |
-| `--a-500` | `9 70% 45%` | seal, focus ring, key figure (white text ≥ 4.5:1 on it) |
-| `--a-600` | `9 72% 38%` | accent text on light, hover |
+**Key Characteristics:**
+- Neutral warm-graphite surfaces, hairlines, one accent used rarely.
+- Everything on one scale: no value outside the tokens.
+- Dense but breathable: rows 36–44 px, more space between groups than inside them.
+- Motion confirms an action and never loops.
 
-The primary button is **ink** (n-900 with n-50 text). Accent marks selection, the seal, the focus ring and the single key number per screen.
+## Colors
+Warm graphite neutrals (hue 34) with one vermilion accent. All values are roles defined once in `src/app/globals.css`; components reference roles (`--page`, `--surface`, `--text`, `--accent`), never raw colours, so light, dark and system themes swap one variable set.
 
-### Status (always paired with an icon and label)
-| Status | Ink | Tint | Icon |
-|--------|-----|------|------|
-| To do | `--n-600` | `--n-200` | open circle |
-| Doing | `212 60% 36%` | `212 40% 93%` | half-filled circle |
-| Blocked | `30 80% 30%` | `38 85% 91%` | octagon bar |
-| Done | `150 45% 26%` | `150 30% 91%` | check circle |
+### Primary
+- **Vermilion** (`hsl(9 70% 45%)`): the seal, focus ring, selection, and the single key figure on a screen. White text on it passes 4.5:1. As text on light surfaces use **Vermilion Text** (`hsl(9 72% 38%)`); selected tint is `hsl(9 60% 95%)` with edge `hsl(9 55% 88%)`.
 
-### Account colours (events and chips)
-`212 55% 42%` ink blue · `160 40% 32%` pine · `36 70% 38%` ochre · `330 35% 42%` plum · `190 45% 32%` teal · `18 50% 42%` clay. Assigned in order on connect, editable. Event chips use a 12 % tint fill with ink text from the same hue at lightness ≤ 30 %.
+### Neutral
+- **Page** (`hsl(40 14% 95%)`) behind everything; **Surface** (`hsl(40 20% 98%)`) for cards, dialogs and fields; **Hover and hairline** (`hsl(38 12% 90%)`).
+- **Control Edge** (`hsl(34 7% 54%)`): the outline that identifies a form control (3:1 on surface).
+- **Ink** (`hsl(34 12% 10%)`) is primary text and the primary button; text roles are only `text` (ink), `text-2` (`hsl(34 8% 32%)`) and `text-3` (`hsl(34 7% 42%)`, ≥ 4.5:1).
 
-### Day kinds (work sheet)
-Full = ink. Half = ink at 55 %. Leave = ochre. Holiday = pine. Off = n-300. Each also has a text label.
+### Status (always an icon plus a label)
+- To do: `text-2` on `hsl(38 12% 90%)`, open circle. Doing: `hsl(212 60% 36%)` on `hsl(212 40% 93%)`, half circle. Blocked: `hsl(30 80% 30%)` on `hsl(38 85% 91%)`, octagon bar. Done: `hsl(150 45% 26%)` on `hsl(150 30% 91%)`, check circle.
+
+### Account and event colours
+- Six account hues assigned in order on connect (`--acc-1…6`): ink blue 212, pine 160, ochre 36, plum 330, teal 190, clay 18. Chips use a tint fill with ink from the same hue.
+- Events and tasks carry Google's eleven colours (`--ev-1…11`), tuned per theme: tint ≥ 91 % lightness in light, ink ≤ 32 %; the reverse in dark.
+- Work-sheet day kinds: Full = ink, Half = ink at 55 %, Leave = ochre, Holiday = pine, Off = neutral 300; each also has a text label.
 
 ### Dark theme
-Same roles, different values. Components only reference roles (`--page`, `--surface`, `--text`...), so switching theme swaps one set of variables. In Figma the `Color` collection has modes **Light** and **Dark**.
+Same roles: page `hsl(34 10% 8%)`, surface `hsl(34 9% 12%)`, text `hsl(40 20% 94%)`, accent `hsl(9 75% 58%)`, accent text `hsl(9 85% 72%)`. The primary button inverts (light ink, dark label). Selected via Settings > Appearance (Light, Dark, System), stored on the user and mirrored in a cookie so the server renders without a flash.
 
-| Role | Dark value (HSL) |
-|------|------------------|
-| `page` | `34 10% 8%` |
-| `surface` | `34 9% 12%` |
-| `hover` | `34 8% 18%` |
-| `hairline` | `34 8% 20%` |
-| `border` | `34 7% 26%` |
-| `control-edge` | `34 6% 48%` (≥ 3:1 on surface) |
-| `text` | `40 20% 94%` |
-| `text-2` | `36 10% 74%` |
-| `text-3` | `34 7% 62%` (≥ 4.5:1 on surface) |
-| `ink` / `on-ink` | `40 20% 94%` / `34 12% 10%` (primary button inverts) |
-| `accent` / `accent-text` | `9 75% 58%` / `9 85% 72%` |
-| `accent-tint` / `accent-tint-edge` | `9 35% 20%` / `9 35% 28%` |
+### Named Rules
+**The One Seal Rule.** Vermilion marks selection, the seal, focus and one key number per screen. It never fills a large area and never decorates.
+**The Role Rule.** A component that names a colour instead of a role is a bug.
 
-Status and account colours lighten: ink at 66–72 % lightness, tint at 18–20 %. Account base `62 %`, tint `20 %`, ink `78 %`.
+## Typography
+**Geist** for the interface, **Geist Mono** for times, hours and counts. Sentence case everywhere, no tracked uppercase labels.
 
-Theme switch lives in **Settings > Appearance**: Light, Dark, System (default System). Stored on the user and mirrored in a cookie so the server renders the right theme with no flash. Theme change cross-fades `background-color` and `color` over 200 ms and is skipped under reduced motion.
+### Hierarchy
+- **Title** (600, 24 px, 1.2): page title. **Section** (600, 16 px, 1.2): card and section titles.
+- **Body** (400, 14 px, 1.5): measure ≤ 70 ch. **Label** (500, 12 px): field labels, sentence case, no tracking.
+- **Figure** (Geist Mono 14 px): times, hours, counts. Every number is `tabular-nums`; hours read `7:45` with `7.8 h` secondary.
+- Scale in px: 12 · 13 · 14 · 16 · 20 · 24 · 30. Weights 400, 500, 600 only.
 
-## 3. Type
-- **Geist** (UI) + **Geist Mono** (times, hours, counts). English only: no Japanese text, fonts or kanji motifs anywhere.
-- Scale (px): 12 · 13 · 14 · 16 · 20 · 24 · 30. Body 14. Page title 24/600. Section title 16/600. Label 12/500 sentence case, no tracking.
-- Weights: 400, 500, 600 only.
-- Numbers: `font-variant-numeric: tabular-nums` everywhere. Hours in Geist Mono.
-- Line height: 1.5 body, 1.2 titles. Measure ≤ 70 ch.
+## Layout
+- Spacing scale: 4 · 8 · 12 · 16 · 24 · 32 · 48 · 64. Page header 64 px: title left, view controls right.
+- Desktop (≥ 1024): 232 px sidebar (brand, Today, Tasks, Calendar, Work, accounts, archive, settings), fluid content up to 1440. Tablet: 64 px icon rail.
+- Mobile (< 768): a floating icon-only tab bar, a 288 × 64 pill centred 28 px above the bottom edge plus the safe-area inset, surface at 72 % over `backdrop-blur-xl`, Shadow 3, no border; five 48 px tabs, the active one an ink circle. Every tab has `aria-label`, `title` and `aria-current`. Primary action ("New task") is a full-width button 16 px above the bar; content gets bar-height bottom padding. Dialogs become bottom sheets.
+- Z layers: content 0, sticky 10, menu 30, dialog 40, popovers and toast 50.
 
-## 4. Space, radius, depth
-- Spacing: 4 · 8 · 12 · 16 · 24 · 32 · 48 · 64.
-- Radius: control 8 · card 12 · dialog 16 · pill 999 (chips and the seal only).
-- Shadow (neutral, warm-tinted `hsla(34 20% 10% / a)`): `--sh-1: 0 1px 2px a.08`, `--sh-2: 0 6px 16px -4px a.14`, `--sh-3: 0 16px 40px -12px a.22` (dialogs).
-- **Cards have no borders.** A card separates from the page by a background step (`surface` on `page`) plus Shadow 1. In dark theme the step alone does the work. Hairlines remain only as dividers inside a card or between sidebar and content. Form controls keep their `control-edge` outline (it identifies the control, 3:1). Shadow 2 and 3 are for things that float (menus, dialogs, a dragged card). The floating mobile tab bar uses Shadow 3 plus a backdrop blur (Figma style `Glass/tab bar`).
-- Z layers: content 0, sticky 10, menu 30, dialog 40, toast 50.
+## Elevation & Depth
+Depth is a background step plus soft warm-tinted shadow, not borders. A card separates from the page by `surface` on `page` plus Shadow 1; in dark theme the step alone does it.
 
-## 5. Layout
-- Desktop (≥ 1024): 232 px sidebar, fluid content, max 1440. Sidebar: brand, nav (Today, Tasks, Calendar, Work), account switcher, archive, settings.
-- Tablet: sidebar collapses to a 64 px icon rail.
-- Mobile (< 768): **floating tab bar with backdrop blur**, icons only, no labels. A pill (radius pill, 288 × 64 px, 8 px padding), centred, floating 28 px above the bottom edge plus the safe-area inset. Fill is `surface` at 72 % opacity over `backdrop-filter: blur(24px)` (Tailwind `backdrop-blur-xl`), no border, soft Shadow 3. Falls back to solid `surface` where `backdrop-filter` is unsupported or `prefers-reduced-transparency` is set. Five 48 px tabs (Today, Tasks, Calendar, Work, Settings) with 8 px gaps. Active tab is an `ink` circle with an `on-ink` icon; inactive icons use `text-2`. Because there are no labels, every tab has `aria-label` and `title`, and the current one has `aria-current="page"`. The primary action ("New task") is a full-width button 16 px above the bar, in the thumb zone. Content gets bottom padding (bar height + inset + 16) so nothing hides behind the bar. Dialogs become bottom sheets.
-- Page header: title left, view controls right, 64 px tall.
+**Shadow Vocabulary**
+- Shadow 1 `0 1px 2px hsl(34 20% 10% / .08)`: cards.
+- Shadow 2 `0 6px 16px -4px hsl(34 20% 10% / .14)`: menus, a dragged card, the range selection bar.
+- Shadow 3 `0 16px 40px -12px hsl(34 20% 10% / .22)`: dialogs, dropdown, date and time popovers, the floating tab bar.
 
-## 6. Components
+### Named Rules
+**The No-Card-Border Rule.** Cards have no borders. Hairlines remain only as dividers inside a card or between sidebar and content. Form controls keep their control-edge outline because it identifies the control.
 
-### Button
-Primary (ink), Secondary (n-50 fill, n-400 edge), Ghost (text only), Danger (only inside confirm). Height 36 (44 on coarse pointers). Press: `scale(.97)` 120 ms. Disabled: 45 % opacity, no pointer.
+## Shapes
+Control 8, card 12, dialog 16, pill 999 (chips and the seal only). Inner radii shrink with padding. Round swatches in colour pickers; day cells in the date picker are circles.
 
-### Field
-Label above, 12/500. Input 36 px high, edge `n-400`, radius 8. Focus: 2 px `a-500` ring with 2 px offset. Error text below in `a-600` with an icon.
+## Components
+
+### Buttons
+Primary is ink with on-ink text; Secondary is surface with a control-edge outline; Ghost is text only; Danger appears only inside a confirm. 36 px high (44 on coarse pointers). Press: `scale(.97)`, 120 ms. Disabled: 45 % opacity.
+
+### Fields and pickers
+Label above (12/500), control 36 px, 8 radius, `control-edge` outline; focus is a 2 px vermilion ring, 2 px offset; errors in vermilion text with an icon below. All selection controls are custom, never native: **Dropdown** (listbox popover, keyboard and type-ahead, search when over 10 options), **DatePicker** (month grid popover, past dates allowed, `min` greys earlier days, week starts per Settings), **TimePicker** (type `9`, `930` or `09:30`, or pick a 15-minute slot; bad input reverts). Popovers open below or above the trigger, scale in from it (140 ms ease-out), follow scroll, close on outside press, and use Shadow 3 with a hairline ring. Moving an event's start moves its end by the same amount.
 
 ### Segmented control
-Used for status, day kind, calendar view. A sliding indicator (`layoutId`) moves between options.
+For status, day kind and calendar view. A sliding indicator moves between options.
 
-### Task card
-n-50 fill, no border, Shadow 1, radius 12, padding 12. Title 14/500, due and account chip in text-3. Priority shown as a small bar glyph, not a colour alone. Drag lifts to `--sh-2` with `scale(1.02)`.
+### Task card and board
+Surface, no border, Shadow 1, radius 12, padding 12; title 14/500, due and account chip in text-3; priority is a glyph, not colour alone. Drag lifts to Shadow 2 with `scale(1.02)`. Columns have an icon, status name and mono count; body scrolls in `<Scroll>`; an empty column gives one line of guidance.
 
-### Board column
-Header: icon, status name, count (mono). Body scrolls inside `<Scroll>`. Empty column shows one line of guidance.
+### Calendar
+Event chips: month view 20 px high with tinted fill and hue ink; week view absolute blocks, min 20 px. Task chips use a dashed edge. A range selection tints cells with accent-tint and rings the two end dates in 2 px accent. The colour picker is a radiogroup of 12 round swatches (Default = account colour, then Google's 11) with a check on the selected one.
 
-### Event chip
-Month view: 20 px high, tinted fill, account-hue ink. Week view: absolute block with title and time, min height 20 px. Task chips use a dashed edge to differ from events.
+### Work ledger
+Row: date (mono), weekday, kind label, office mark, start–end, break, hours (mono, right-aligned), mini bar on a fixed 0–12 h track. Hover uses neutral 200, selection accent-tint. Complete full and half days carry the **seal**: a 24 px frame with a 22 px vermilion ring and check, tilted −6°, stamping in when first saved (scale 1.4 → 1, 120 ms ease-out). The hours chart is hand-built SVG: ink bars for this month, neutral line for last month, today's bar vermilion, text-table fallback for screen readers. Leave type sits under the day-kind control; the Pay card shows salary, allowance, fixed and extra overtime, late-night, deduction and total, with travel in a separate table.
 
-### Work ledger row
-Date (mono) · weekday · kind label · office mark · start–end · break · hours (mono, right-aligned) · mini bar (hours on a fixed 0–12 h track). Hovered and selected rows use `n-200` and `a-100`. Completed full or half days carry the **seal**.
+### Dialog and toast
+Dialog: radius 16, Shadow 3, scrim at 40 %, enters `opacity 0→1, y 8→0, scale .98→1` in 200 ms, exits in 140 ms; focus trapped, Esc closes (an open popover takes the first Esc), first field focused. Toast: bottom-centre on desktop, above the bar on mobile, 4 s, `aria-live="polite"`.
 
-### The seal (signature)
-A 24 px frame holding a 22 px `accent` ring (1.5 px) with a check mark in `accent`, tilted −6°. When a day is first saved as Full or Half it stamps in: scale 1.4 → 1 with a 120 ms ease-out and a faint opacity step. Used only on the ledger and the day panel header.
-
-### Chart (hours)
-Hand-built SVG. Bars = this month by day (ink). Line = last month's cumulative or daily (n-400). Today's bar uses `a-500`. Grid `n-200`, labels `n-500` mono. Each bar has a hover value and a text table fallback (`<table class="sr-only">`).
-
-### Login
-One action: "Continue with Google". From xl up the screen splits 520 px sign-in / the landing MacBook (same interactive preview, no outer card, scaled to fit); below xl the page stacks: brand, headline, button, then the same preview in its device (iPhone below md, MacBook from md); mobile stacks brand, headline, and the button in the bottom third. The button uses Google's own light and dark treatment (white `#FFFFFF` with `#747775` edge and `#1F1F1F` label; dark `#131314` with `#8E918F` edge and `#E3E3E3` label), 48 px tall, 8 radius, G mark at 20 px. Display type 36/112 % desktop, 30 mobile. Copy states that calendar changes are saved to Google Calendar. Errors (cancelled, denied) show as one line under the button.
-
-### Work: leave type, visits, pay
-Leave selector (None / Official / Unofficial) sits under the day-kind segmented control for half days; full leave shows Official / Unofficial only. Official leave auto-fills hours (8:00 full, 4:00 half). "Places visited today" lists visit rows (place + expense), saved-place chips, and a travel subtotal. The Pay card lists fixed salary, fixed allowance, fixed overtime (hours used of 20:00), overtime beyond fixed, late-night overtime beyond fixed, unofficial leave deduction, and total; travel is a separate table and not part of pay. Settings holds Pay (currency, salary, allowance, fixed overtime amount and hours, wages, late-night window, deduction, toggle) and Places (name + usual expense).
-### Calendar range and colour
-Range cells tint `accent-tint`; the two end dates get a 2px accent ring. A selection bar (surface, Shadow 2, no border) sits above the grid: dates + day count left, New event (primary), New task, Clear right. Colour picker: radiogroup of 12 round swatches (Default = account colour, then Google's 11); selected swatch shows a check. Swatch values are `--ev-N`, tuned per theme.
-
-### Landing
-Left-aligned, no centred hero. Headline 60/34 px, weight 600, tracking -0.03em. The preview window (surface, Shadow 3, radius 16, no border) follows the hero on the same grid, 1120 wide at most. Window bar: segmented Tasks / Calendar / Work on the left, "Interactive. Click anything, nothing is saved" with an accent dot on the right. Features: a title column (380) and four hairline-divided rows, no cards. Closing band uses the hover surface, radius 16. Figma: sections `Landing / Desktop` and `Landing / Mobile`.
-The nav is full viewport width (content on the 1440 grid), blurred surface once scrolled, no border or shadow. The preview sits inside a MacBook Air 13 in (1240 x 741) from md up: dark lid 1120 x 721 (top radius 24, camera dot), a 16:10 screen 1080 x 675 with radius 16, and a flared silver deck 20 px high, 1240 wide at the front and 1160 at the hinge, so it runs wider than the lid as seen from above. The whole laptop is drawn at that size and scaled to the column width (never up). The screen shows the real app laid out at 1500 x 860 and scaled .72: window bar 56, then sidebar 232 plus main (Work sheet by default: month stats, hours chart against last month, ledger, day panel). The hero CTA is a plain "Get started" button to /login; the Google button lives on the login screen only. Below md the device is an iPhone instead: 335 wide, 10 px dark bezel, radius 46, Dynamic Island, status bar (9:41), home indicator. The screen is 560 high and scrolls inside with no visible scrollbar, so the demo keeps its real size.
-Scroll motion (ease-out `cubic-bezier(.23,1,.32,1)`, all off or flat under reduced motion): accent progress line on top; header turns into blurred glass after 8 px; hero staggers in on load (70 ms steps); the laptop tilts from 22° to flat, scales .94 to 1 and rises 40 px as it enters; feature rows and the closing band fade up once; the features title sticks on lg.
-
+### Login and landing
+Login has one action, "Continue with Google", in Google's own light and dark treatments (48 px, 8 radius); from xl it splits 520 px sign-in and the landing MacBook preview, below xl it stacks (iPhone preview under md). Landing is left-aligned with no centred hero: headline 60/34 px at 600 and −0.03em, a MacBook Air preview that tilts flat on scroll, hairline-divided feature rows, no cards, and a plain "Get started" button to `/login`.
 
 ### Logo and icon
-Mark: a seal ring (radius 8 on a 24 grid) with a check that breaks out of it through a gap in the ring. Stroke 1.9, round caps, `currentColor`, drawn in the accent (vermilion, `#C33B22` light, `#E45C43` dark). Lockup: mark + "My Task Manager", weight 500, tracking -0.01em, mark height equal to the cap-to-descender span. App icon and favicon: the same mark in white on a vermilion tile, corner radius 22.5%, stroke 2.3 (2.8 under 17 px). Files: `src/app/icon.svg`, `favicon.ico` (16, 32, 48), `apple-icon.png` (180); `node scripts/make-icons.mjs` regenerates the last two from the SVG. The stamp (`Seal`) stays as the "day saved" signature, the mark is the brand. Figma: Foundations, section `Brand / Logo and icon`.
+The mark is a seal ring with a check breaking out through a gap, 1.9 stroke, round caps, in vermilion; lockup is mark plus "My Task Manager" at 500 and −0.01em. App icon: the mark in white on a vermilion tile, corner radius 22.5 %. Files `src/app/icon.svg`, `favicon.ico`, `apple-icon.png` (regenerate with `node scripts/make-icons.mjs`). Icons are one stroke set, 16 px, 1.5 stroke, authored inline in `src/components/ui/Icon.tsx`.
 
-### Dialog
-Radius 16, `--sh-3`, scrim `n-900 @ 40 %`. Enters with `opacity 0→1`, `y 8→0`, `scale .98→1`, 200 ms ease-out. Exit 140 ms. Focus trapped, Esc closes, first field focused.
+## Motion
+Easing `cubic-bezier(.23, 1, .32, 1)` out and `cubic-bezier(.77, 0, .175, 1)` in-out; durations 120 ms (press, hover), 200 ms (menus, dialogs, tabs), 280 ms (page and view switch); layout moves use a spring (`duration .35, bounce .12`). Animate `transform` and `opacity`, never `transition: all`; exits are shorter than enters; stagger 30–40 ms, max 8 items; no animation on keyboard-repeated actions. Under reduced motion keep opacity and drop movement. Moments, one each: page enter (fade + 8 px rise), board card reorder, calendar view switch (direction-aware), hours counter, seal stamp. On `pointerdown` a vermilion ring (35 %) expands to 56 px over 320 ms.
 
-### Toast
-Bottom-centre desktop, above nav on mobile. Auto-dismiss 4 s. `aria-live="polite"`.
+## Do's and Don'ts
 
-## 7. Browser surfaces
-- Selection: `a-200` background, `n-900` text. Caret: `a-500`.
-- **Scrollbars:** `<Scroll>` component draws its own overlay track and thumb (6 px, grows to 10 px on hover or drag, fades after 900 ms idle). A global CSS fallback styles `::-webkit-scrollbar` and `scrollbar-color` for textareas and native regions.
-- **Click effects:** on `pointerdown`, a ring expands from 0 to 56 px at the pointer while fading (320 ms, `a-500` at 35 %). Controls also press-scale.
+### Do:
+- **Do** reference colour roles (`--surface`, `--accent`) and the spacing, radius and shadow scales above.
+- **Do** pair every status and day kind with an icon and a text label.
+- **Do** put hours and times in Geist Mono with tabular figures, 24 h `HH:mm`, dates like `Fri 18 Dec`.
+- **Do** use the custom Dropdown, DatePicker and TimePicker for any new selector.
+- **Do** write empty states that say what goes here and offer the action; errors that state the problem and the fix.
+- **Do** theme scrollbars with `<Scroll>` and keep native-scroll fallbacks styled.
 
-## 8. Motion tokens
-| Token | Value |
-|-------|-------|
-| `--ease-out` | `cubic-bezier(.23, 1, .32, 1)` |
-| `--ease-in-out` | `cubic-bezier(.77, 0, .175, 1)` |
-| `--t-fast` | 120 ms (press, hover) |
-| `--t-base` | 200 ms (menus, dialogs, tabs) |
-| `--t-slow` | 280 ms (page, view switch) |
-| Spring | `{ type: "spring", duration: .35, bounce: .12 }` for layout moves |
-
-Rules: no `transition: all`. Animate `transform` and `opacity`. Exit shorter than enter. Stagger 30–40 ms, capped at 8 items. Never animate on keyboard-driven repeated actions (arrow navigation, shortcuts). Reduced motion: keep opacity, drop movement.
-
-Motion moments, one each: page enter (fade + 8 px rise), board card reorder (layout spring), calendar view switch (direction-aware slide), hours counter (rolling digits), seal stamp.
-
-## 9. Content style
-- Sentence case. No trailing periods on labels. No exclamation marks. No emoji.
-- Controls name their action: "Save day", "Add task", "Move to Done".
-- Empty states say what goes here and offer the action: "No tasks yet. Add your first task."
-- Errors say the problem and the fix: "Couldn't reach Google. Check your connection and try again."
-- Times 24 h `HH:mm`. Dates `Fri 18 Dec`. Hours `7:45` with `7.8 h` as secondary.
-
-## 10. Icons
-Lucide-style stroke icons, 16 px, 1.5 stroke, drawn inline as authored SVG in `components/ui/icons.tsx`. One set only.
+### Don't:
+- **Don't** add borders to cards, or shadows to anything that does not float.
+- **Don't** use `<select>`, `type="date"` or `type="time"`.
+- **Don't** use gradients, glow, emoji, exclamation marks, greeting headlines or tracked uppercase labels.
+- **Don't** loop or bounce motion, or animate keyboard-driven repeats.
+- **Don't** use the seal for anything but a saved work day.
+- **Don't** introduce Japanese text, fonts or kanji motifs.
