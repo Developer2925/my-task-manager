@@ -1,0 +1,124 @@
+# MEMORY
+
+Project memory and decision log. Newest last. Add an entry for every decision that is not obvious from the code.
+
+## Facts
+- Owner: single user. Works shifts and office days at a clinic group; keeps several Google accounts.
+- Working folder: `/Users/axdx/Desktop/my-task-manager`.
+- Git remote `origin`: `https://github.com/Developer2925/my-task-manager.git` (set 2026-12-18). Not pushed yet.
+- Component source folder offered by the owner: `/Users/axdx/Desktop/my-compo`.
+
+## Decisions
+
+### D-001 Custom Google OAuth, no NextAuth (2026-12-18)
+Multi-account connect with per-account refresh tokens and calendar sync is the core feature. NextAuth models one account per session. Hand-rolled code flow is ~150 lines and keeps full control.
+
+### D-002 Plain `fetch` to Google, no `googleapis` (2026-12-18)
+Only OAuth token endpoints, userinfo, `calendarList.list`, and `events.list/insert/patch/delete` are needed.
+
+### D-003 No local copy of calendar events (2026-12-18)
+Google is the source of truth. The app stores only `Task.schedule.eventId`. Avoids sync drift and conflict logic.
+
+### D-004 Scopes (2026-12-18)
+`openid email profile`, `calendar.events`, `calendar.calendarlist.readonly`. Narrower than full `calendar`. Calendar creation or deletion is not a feature.
+
+### D-005 Refresh tokens sealed with AES-256-GCM (2026-12-18)
+Key in env (`TOKEN_ENC_KEY`, 32 bytes base64). A DB leak alone does not expose Google access.
+
+### D-006 Dates as strings (2026-12-18)
+`YYYY-MM-DD` and `HH:mm`. Avoids UTC-parse off-by-one bugs on a JST user. Events carry IANA zone.
+
+### D-007 Dev-only sign-in (2026-12-18)
+When Google credentials are unset and `NODE_ENV !== production`, `/api/auth/dev` signs in a local user so Tasks and Work work without a Google project. Calendar needs real credentials. Never active in production.
+
+### D-008 Embedded MongoDB for local use (2026-12-18)
+`mongod` is not installed on the owner's machine and Docker is absent. `npm run db` runs `mongodb-memory-server` with a persistent `dbPath` (`.data/mongo`) on port 27017. Atlas works via `MONGODB_URI`.
+
+### D-009 Light theme only in v1 (2026-12-18) — SUPERSEDED by D-021
+Original call: light only. Owner then asked for a dark/light switch in Settings.
+
+### D-010 Accent is vermilion, the hanko seal (2026-12-18)
+Ties the visual world (planner, ledger, stamp) to the Work sheet. One accent only. The seal now holds a check mark (see D-019).
+
+### D-011 Custom cursor despite taste guidance (2026-12-18)
+design-taste skill bans custom cursors. The owner asked for one explicitly, so it ships, but: fine pointer only, hidden over text inputs, off under reduced motion, never hides focus rings.
+
+### D-012 `motion` only, no GSAP (2026-12-18)
+Owner asked for `motion`. Mixing GSAP and Motion in one tree is a known source of conflicts.
+
+### D-013 `my-compo` reviewed, nothing imported (2026-12-18)
+Folder has the Annnimate starter pack (22 GSAP landing-page components: text reveal, stacking cards, preloader, pricing, and similar) and a `cairn-agents-landing` page. They are marketing and scroll-story pieces; the product is an Operate-mode tool. Only the README descriptions were read, not each source file. One idea borrowed: the pricing component's digit-by-digit number roll, rebuilt with `motion` for the hours counter. Revisit if the owner wants a public landing page.
+
+### D-014 Hours formula (2026-12-18)
+Overnight shifts supported (`end <= start` adds 24 h). Break clamped to the span. Leave and Holiday are always 0 h. Same-point comparison is the headline comparison; full-month totals are secondary.
+
+### D-015 Dependency pin (2026-12-18)
+`@types/node` pinned to `^24` because vitest 5 requires `>=22`; the scaffold's `^20` caused ERESOLVE.
+
+### D-016 Must-have task features added (2026-12-18)
+Owner asked for missing must-haves. Added F7 (Today view, subtasks, labels, recurring, reminders, quick add, Cmd+K, ordering, undo/archive, shortcuts, export, settings, clock in/out, overtime). Deferred: time tracking, dark mode, attachments, offline, email reminders.
+Shortcuts taken on purpose: recurrence is a fixed list (no RRULE); quick-add parser is a small token parser, not NLP; reminders are in-app plus Google popup, no server push; search is client-side over loaded tasks.
+
+### D-017 Design in Figma before code (2026-12-18)
+Owner asked for UI design in Figma first. File "My Task Manager" (key `PZpaGTRyTkclR9HjzFGw2x`, team plan of the owner). Pages: Screens, Components, Foundations. Tokens live as Figma variables (Color, Space, Radius), text styles and effect styles that mirror DESIGN.md. Code is built from the Figma frames.
+
+### D-018 Work-sheet summary computed in the browser (2026-12-18)
+Server returns day records only; `lib/hours.ts` computes summaries and comparisons on the client. One formula, tested once, no summary endpoint.
+
+### D-019 English only (2026-12-18)
+Owner: "English only - no japanese". Removed the Japanese sheet name, the kanji seal, Noto Sans JP and the JP text styles from Figma and docs. Sheet is named "Work". Seal glyph is a check mark. Fonts: Geist and Geist Mono only.
+
+### D-020 Cards have no borders (2026-12-18)
+Owner request. Cards use `surface` on `page` plus Shadow 1. Hairlines stay only as inner dividers and the sidebar edge. Form controls keep their outline because it identifies the control (3:1 rule). Done in Figma: card strokes removed on 11 screen frames plus Task card and active nav item.
+
+### D-021 Dark and light theme, switch in Settings (2026-12-18)
+Owner request, reverses D-009. Roles map to CSS variables; Figma `Color` collection has Light and Dark modes. Setting is Light, Dark or System (default System), stored on the user and mirrored in a cookie for flash-free first paint. Dark values are written as direct colours, not aliases of the ramp, because the ramp has no 12 % or 8 % steps and text-3 needs 4.5:1.
+
+### D-022 Mobile floating icon-only tab bar with backdrop blur (2026-12-18)
+Owner iterated three times: floating pill, then docked with 3xl top corners, then "return to the tabs UI ... add a backdrop blur". Final: floating pill (288 x 64, radius pill, five tabs: Today, Tasks, Calendar, Work, Settings) with `surface` at 72 % over a 24 px backdrop blur, icons only, safe-area offset. Docked variant dropped. Solid fallback when `backdrop-filter` is unsupported or `prefers-reduced-transparency`. Trade-off: icon-only hurts discoverability; mitigated by aria-label, title and a strong active state.
+
+### D-023 Figma file (2026-12-18)
+https://www.figma.com/design/PZpaGTRyTkclR9HjzFGw2x. Screens page is grouped in five sections: Login / Desktop (light, dark), Desktop / Light and Desktop / Dark (Today, Tasks, Calendar, Work sheet, Settings), Mobile (Login and Tasks, light and dark), Work and Settings details (day panel with half day + official leave and visits, day panel unofficial leave, Pay card, Settings pay card, Settings places card). Details have no dark copies yet. Login is Google only (the app has no passwords); the Google button follows Google brand rules (white or dark fill, G mark, no recolouring). Components: icons, Button, Status badge, Label chip, Seal, Account chip, Nav item, Task card, Event block, Ledger row, Field, Sidebar. Known quirk: in screenshots, instance dots bound to an account variable can render black until Figma refreshes; the bound variable is correct.
+
+### D-024 Leave types, half-day mix (2026-12-18)
+Owner: leave can be official or unofficial; a half day can be half worked + half official leave. **Official = paid, unofficial = unpaid** (my reading of "official/unofficial"; the owner's Japanese terms for worked and paid leave map to "Worked" and "Official leave"). `leaveType` on WorkDay; on a `half` day it is the other half. Full official leave auto-sets 8:00, half 4:00 (`targetDailyMin`, editable in settings).
+
+### D-025 Salary structure and travel (2026-12-18) — replaces the first hourly pay model
+Owner's structure: fixed salary (206,000 as the example), fixed allowance (15,000, added later, paid in full every month), fixed overtime 28,000 for 20 h (received even with no overtime), beyond 20 h paid per hour at a wage the owner sets, late-night overtime with its own start (default 22:00, was 22:30 in the first message) and own wage; "if I did 25 minutes of overtime I get 25 minutes". Decisions: (1) amounts are typed in, never defaulted; (2) pay = fixed salary + fixed allowance + fixed overtime + extra overtime by the minute - unpaid deduction; (3) the 20 h block fills in date order, normal before late-night within a day; (4) **assumption:** late-night overtime also counts toward the 20 h; `fixedCoversNight` switch if the company pays it always extra; (5) **assumption:** unofficial leave deducts only if the owner sets a per-hour amount (0 = none), because the owner gave no deduction rule; (6) night end 05:00 is my assumption; (7) the owner's example salary figures are not stored anywhere in the app. Travel: a day holds several visits (place + expense); saved places in settings; travel is shown beside pay, not inside it (reimbursement). All computed in the browser by `lib/hours.ts`.
+### D-026 Colours use Google's 11 event colour ids (2026-12-18)
+Events store `colorId` on Google. Tasks store `color` and push `colorId` to the linked event. None = account colour (`--acc-N`). Palette in `lib/palette.ts`, CSS vars `--ev-N`. Reason: round-trips with Google Calendar with no custom colour store.
+
+### D-027 Calendar range selection (2026-12-18)
+Two clicks pick from/to; state is local to `CalendarView`, nothing persisted. Event dialog gets `endDate`/`allDay` presets; task dialog gets Starts/Ends. Chosen over drag-select: works on touch and with keyboard (day cells are buttons). Dialog close clears the range.
+
+### D-028 Login previews (2026-12-18)
+Desktop login shows a Work-page screenshot (`public/preview-*.jpg`, light/dark swapped by CSS on theme). Mobile shows a Today-page crop. Screenshots must be re-captured after big UI changes.
+### D-031 Logo and icon (2026-12-18)
+One mark for logo, app icon and favicon: seal ring with a check breaking out. Kept the existing vermilion instead of a new colour, so the brand and the accent read as one. Static files, not `ImageResponse`: nothing to render at request time, and `scripts/make-icons.mjs` rebuilds the ico and PNG. Replaces the old `Seal` check in the sidebar, login and landing; `Seal` remains the day-saved stamp.
+
+### D-030 MacBook frame and scroll motion on the landing page (2026-12-18)
+Device is CSS, not an image, so the live demo stays crisp and themable. Hidden below md on purpose: a 311 px laptop screen cannot hold the demo. Scroll-linked tilt uses `useScroll` on the laptop; it is skipped with `useReducedMotion`. Chosen over scroll-jacking or pinned sections: the page keeps normal scrolling.
+
+### D-029 Landing page with a local-state preview (2026-12-18)
+`/` shows the landing page when signed out, `/today` when signed in. The preview is a real mini-app (not a video or screenshots) driven by React state only. Chosen over a scripted auto-play: visitors can try the thing, and it needs no backend, no seed data and no extra assets. Preview figures are sample data. Tabs are Tasks, Calendar and Work; the Today page is not shown. The window is fully rounded in code (Figma shows a cropped bottom edge) so the controls are never cut off.
+
+
+## Open items
+- Owner must create a Google Cloud OAuth client (Web). Redirect URI: `http://localhost:3000/api/auth/google/callback`. While the consent screen is in "Testing", add each Gmail as a test user; refresh tokens last 7 days until the app is published.
+- GitHub: `gh` is logged in as `it-initiative-lang`, and `git ls-remote` on the target repo returns "Repository not found". The repo is private, not created, or needs the `Developer2925` account. Resolve before pushing.
+- Dark theme, recurring-event editing, overtime targets.
+
+## Security log
+### 2026-12-18 — inline audit, whole feature set (partial coverage, no agents)
+Scope read: OAuth start/callback (state cookie, add vs login), session JWT, CSRF guard, userId scoping on every API route, AES-GCM token sealing, CSV export, zod bodies (colour enums), response headers, dev login.
+- SEC-1 (Low, fixed): dev sign-in gated only by NODE_ENV and missing Google creds. A non-production deploy without creds would let anyone sign in. Now also requires a local APP_URL. Test: `lib/security.test.ts`.
+- SEC-2 (Low, fixed): no CSP or HSTS. Added `frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'` and HSTS. Full script CSP not added (needs nonces, Next inline scripts). Test: same file.
+- SEC-3 (Fixed, not a security issue): client `api()` sent `{}` without a JSON content-type on bodyless POSTs, so the CSRF guard returned 415 for dev login. Now always sends the header on non-GET.
+- Checked, no finding: state compared constant-time, cleared on use; add flow binds to session user; account-in-use blocked; every Task/WorkDay/Account query scoped by userId; event routes check account ownership and calendar membership and write access; CSV formula guard; month regex before `$regex`; strict zod bodies; refresh tokens sealed.
+- `npm audit --omit=dev`: 0 vulnerabilities.
+- Open (Medium, accepted for now): no rate limiting on API or OAuth start.
+- Open (Low): sessions are stateless 30-day JWTs, so logout does not revoke a stolen cookie.
+- Open (Low): disconnecting an account does not revoke the Google refresh token.
+- Open (Low): invalid ids in `/api/tasks/[id]` return 500 (CastError), not 400.
+- 2026-12-18 landing (`/`, `components/landing`): public route, reads the session only to redirect; the preview sends no requests and stores nothing; no new input reaches a server. No finding.
+- Not covered: real Google flows, deployed headers/proxy behaviour, IDOR with two real users (dev login makes one user).

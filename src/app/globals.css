@@ -1,0 +1,231 @@
+@import "tailwindcss";
+
+/* Tokens: roles only. Components never hard-code a colour (RULES.md). Light is the base. */
+:root {
+  --page: hsl(40 14% 95%);
+  --surface: hsl(40 20% 98%);
+  --hover: hsl(38 12% 90%);
+  --hairline: hsl(38 12% 90%);
+  --edge: hsl(34 7% 54%);
+  --text: hsl(34 12% 10%);
+  --text-2: hsl(34 8% 32%);
+  --text-3: hsl(34 7% 42%);
+  --ink: hsl(34 12% 10%);
+  --on-ink: hsl(40 20% 98%);
+  --accent: hsl(9 70% 45%);
+  --accent-text: hsl(9 72% 38%);
+  --accent-tint: hsl(9 60% 95%);
+  --accent-edge: hsl(9 55% 88%);
+  --todo-ink: hsl(34 8% 32%);
+  --todo-tint: hsl(38 12% 90%);
+  --doing-ink: hsl(212 60% 36%);
+  --doing-tint: hsl(212 40% 93%);
+  --blocked-ink: hsl(30 80% 30%);
+  --blocked-tint: hsl(38 85% 91%);
+  --done-ink: hsl(150 45% 26%);
+  --done-tint: hsl(150 30% 91%);
+  --acc-1: hsl(212 55% 42%); --acc-1t: hsl(212 40% 93%);
+  --acc-2: hsl(160 40% 32%); --acc-2t: hsl(160 30% 91%);
+  --acc-3: hsl(36 70% 38%);  --acc-3t: hsl(36 60% 91%);
+  --acc-4: hsl(330 35% 42%); --acc-4t: hsl(330 30% 93%);
+  --acc-5: hsl(190 45% 32%); --acc-5t: hsl(190 35% 91%);
+  --acc-6: hsl(18 50% 42%);  --acc-6t: hsl(18 45% 92%);
+  --sh-1: 0 1px 2px hsl(34 20% 10% / 0.08);
+  --sh-2: 0 6px 16px -4px hsl(34 20% 10% / 0.14);
+  --sh-3: 0 16px 40px -12px hsl(34 20% 10% / 0.22);
+  --scrim: hsl(34 12% 10% / 0.4);
+  --glass: hsl(40 20% 98% / 0.72);
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  --page: hsl(34 10% 8%);
+  --surface: hsl(34 9% 12%);
+  --hover: hsl(34 8% 18%);
+  --hairline: hsl(34 8% 20%);
+  --edge: hsl(34 6% 48%);
+  --text: hsl(40 20% 94%);
+  --text-2: hsl(36 10% 74%);
+  --text-3: hsl(34 7% 62%);
+  --ink: hsl(40 20% 94%);
+  --on-ink: hsl(34 12% 10%);
+  --accent: hsl(9 75% 58%);
+  --accent-text: hsl(9 85% 72%);
+  --accent-tint: hsl(9 35% 20%);
+  --accent-edge: hsl(9 35% 28%);
+  --todo-ink: hsl(36 10% 74%); --todo-tint: hsl(34 8% 18%);
+  --doing-ink: hsl(212 65% 72%); --doing-tint: hsl(212 35% 20%);
+  --blocked-ink: hsl(34 80% 70%); --blocked-tint: hsl(34 40% 19%);
+  --done-ink: hsl(150 45% 68%); --done-tint: hsl(150 25% 18%);
+  --acc-1: hsl(212 55% 78%); --acc-1t: hsl(212 30% 20%);
+  --acc-2: hsl(160 40% 74%); --acc-2t: hsl(160 25% 19%);
+  --acc-3: hsl(36 70% 72%);  --acc-3t: hsl(36 35% 20%);
+  --acc-4: hsl(330 40% 78%); --acc-4t: hsl(330 22% 21%);
+  --acc-5: hsl(190 45% 72%); --acc-5t: hsl(190 28% 19%);
+  --acc-6: hsl(18 55% 74%);  --acc-6t: hsl(18 30% 21%);
+  --sh-1: 0 1px 2px hsl(0 0% 0% / 0.4);
+  --sh-2: 0 6px 16px -4px hsl(0 0% 0% / 0.5);
+  --sh-3: 0 16px 40px -12px hsl(0 0% 0% / 0.6);
+  --scrim: hsl(0 0% 0% / 0.55);
+  --glass: hsl(34 9% 12% / 0.72);
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: dark) {
+  :root[data-theme="system"] {
+    --page: hsl(34 10% 8%);
+    --surface: hsl(34 9% 12%);
+    --hover: hsl(34 8% 18%);
+    --hairline: hsl(34 8% 20%);
+    --edge: hsl(34 6% 48%);
+    --text: hsl(40 20% 94%);
+    --text-2: hsl(36 10% 74%);
+    --text-3: hsl(34 7% 62%);
+    --ink: hsl(40 20% 94%);
+    --on-ink: hsl(34 12% 10%);
+    --accent: hsl(9 75% 58%);
+    --accent-text: hsl(9 85% 72%);
+    --accent-tint: hsl(9 35% 20%);
+    --accent-edge: hsl(9 35% 28%);
+    --todo-ink: hsl(36 10% 74%); --todo-tint: hsl(34 8% 18%);
+    --doing-ink: hsl(212 65% 72%); --doing-tint: hsl(212 35% 20%);
+    --blocked-ink: hsl(34 80% 70%); --blocked-tint: hsl(34 40% 19%);
+    --done-ink: hsl(150 45% 68%); --done-tint: hsl(150 25% 18%);
+    --acc-1: hsl(212 55% 78%); --acc-1t: hsl(212 30% 20%);
+    --acc-2: hsl(160 40% 74%); --acc-2t: hsl(160 25% 19%);
+    --acc-3: hsl(36 70% 72%);  --acc-3t: hsl(36 35% 20%);
+    --acc-4: hsl(330 40% 78%); --acc-4t: hsl(330 22% 21%);
+    --acc-5: hsl(190 45% 72%); --acc-5t: hsl(190 28% 19%);
+    --acc-6: hsl(18 55% 74%);  --acc-6t: hsl(18 30% 21%);
+    --sh-1: 0 1px 2px hsl(0 0% 0% / 0.4);
+    --sh-2: 0 6px 16px -4px hsl(0 0% 0% / 0.5);
+    --sh-3: 0 16px 40px -12px hsl(0 0% 0% / 0.6);
+    --scrim: hsl(0 0% 0% / 0.55);
+    --glass: hsl(34 9% 12% / 0.72);
+    color-scheme: dark;
+  }
+}
+
+@theme inline {
+  --color-page: var(--page);
+  --color-surface: var(--surface);
+  --color-hover: var(--hover);
+  --color-hairline: var(--hairline);
+  --color-edge: var(--edge);
+  --color-ink: var(--ink);
+  --color-on-ink: var(--on-ink);
+  --color-text: var(--text);
+  --color-text-2: var(--text-2);
+  --color-text-3: var(--text-3);
+  --color-accent: var(--accent);
+  --color-accent-text: var(--accent-text);
+  --color-accent-tint: var(--accent-tint);
+  --color-accent-edge: var(--accent-edge);
+  --color-todo: var(--todo-ink); --color-todo-t: var(--todo-tint);
+  --color-doing: var(--doing-ink); --color-doing-t: var(--doing-tint);
+  --color-blocked: var(--blocked-ink); --color-blocked-t: var(--blocked-tint);
+  --color-done: var(--done-ink); --color-done-t: var(--done-tint);
+  --color-scrim: var(--scrim);
+  --color-glass: var(--glass);
+  --shadow-1: var(--sh-1);
+  --shadow-2: var(--sh-2);
+  --shadow-3: var(--sh-3);
+  --radius-control: 8px;
+  --radius-card: 12px;
+  --radius-dialog: 16px;
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+html { background: var(--page); color: var(--text); }
+body {
+  font-family: var(--font-sans), system-ui, sans-serif;
+  font-size: 14px;
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased;
+  min-height: 100dvh;
+}
+::selection { background: var(--accent-edge); color: var(--text); }
+input, textarea { caret-color: var(--accent); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.mono { font-family: var(--font-mono), ui-monospace, monospace; }
+
+/* Theme cross-fade, applied for 200 ms by the theme switch */
+.theme-fade, .theme-fade * { transition: background-color 200ms ease, color 200ms ease, border-color 200ms ease, fill 200ms ease !important; }
+
+/* Custom scrollbars: <Scroll> draws its own. This is the fallback for textareas and native regions. */
+* { scrollbar-width: thin; scrollbar-color: var(--edge) transparent; }
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-thumb { background: var(--edge); border-radius: 999px; border: 2px solid transparent; background-clip: content-box; }
+::-webkit-scrollbar-track { background: transparent; }
+.no-native-scroll { scrollbar-width: none; }
+.no-native-scroll::-webkit-scrollbar { display: none; }
+
+/* Custom cursor (fine pointers only; Cursor sets .has-cursor) */
+.has-cursor, .has-cursor *:not(input):not(textarea):not(select):not([contenteditable]) { cursor: none !important; }
+
+/* Press feedback */
+.press { transition: transform 120ms var(--ease-out), background-color 120ms ease, opacity 120ms ease; }
+.press:active { transform: scale(0.97); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+}
+@media (prefers-reduced-transparency: reduce) { .glass { background: var(--surface) !important; backdrop-filter: none !important; } }
+
+
+/* Login preview: show the screenshot that matches the theme */
+.pv-dark { display: none; }
+:root[data-theme="dark"] .pv-light { display: none; }
+:root[data-theme="dark"] .pv-dark { display: block; }
+@media (prefers-color-scheme: dark) {
+  :root[data-theme="system"] .pv-light { display: none; }
+  :root[data-theme="system"] .pv-dark { display: block; }
+}
+
+/* Event and task colours: Google's eleven event colours, retuned for the theme */
+:root {
+  --ev-1: hsl(230 45% 32%); --ev-1t: hsl(230 60% 91%);
+  --ev-2: hsl(160 40% 32%); --ev-2t: hsl(160 55% 91%);
+  --ev-3: hsl(280 40% 32%); --ev-3t: hsl(280 55% 91%);
+  --ev-4: hsl(8 60% 32%); --ev-4t: hsl(8 70% 91%);
+  --ev-5: hsl(46 70% 32%); --ev-5t: hsl(46 70% 91%);
+  --ev-6: hsl(26 70% 32%); --ev-6t: hsl(26 70% 91%);
+  --ev-7: hsl(185 55% 32%); --ev-7t: hsl(185 70% 91%);
+  --ev-8: hsl(30 6% 32%); --ev-8t: hsl(30 21% 91%);
+  --ev-9: hsl(220 55% 32%); --ev-9t: hsl(220 70% 91%);
+  --ev-10: hsl(125 40% 32%); --ev-10t: hsl(125 55% 91%);
+  --ev-11: hsl(355 60% 32%); --ev-11t: hsl(355 70% 91%);
+}
+:root[data-theme="dark"] {
+  --ev-1: hsl(230 55% 72%); --ev-1t: hsl(230 30% 22%);
+  --ev-2: hsl(160 50% 72%); --ev-2t: hsl(160 25% 22%);
+  --ev-3: hsl(280 50% 72%); --ev-3t: hsl(280 25% 22%);
+  --ev-4: hsl(8 70% 72%); --ev-4t: hsl(8 45% 22%);
+  --ev-5: hsl(46 70% 72%); --ev-5t: hsl(46 55% 22%);
+  --ev-6: hsl(26 70% 72%); --ev-6t: hsl(26 55% 22%);
+  --ev-7: hsl(185 65% 72%); --ev-7t: hsl(185 40% 22%);
+  --ev-8: hsl(30 16% 72%); --ev-8t: hsl(30 5% 22%);
+  --ev-9: hsl(220 65% 72%); --ev-9t: hsl(220 40% 22%);
+  --ev-10: hsl(125 50% 72%); --ev-10t: hsl(125 25% 22%);
+  --ev-11: hsl(355 70% 72%); --ev-11t: hsl(355 45% 22%);
+}
+@media (prefers-color-scheme: dark) {
+  :root[data-theme="system"] {
+    --ev-1: hsl(230 55% 72%); --ev-1t: hsl(230 30% 22%);
+    --ev-2: hsl(160 50% 72%); --ev-2t: hsl(160 25% 22%);
+    --ev-3: hsl(280 50% 72%); --ev-3t: hsl(280 25% 22%);
+    --ev-4: hsl(8 70% 72%); --ev-4t: hsl(8 45% 22%);
+    --ev-5: hsl(46 70% 72%); --ev-5t: hsl(46 55% 22%);
+    --ev-6: hsl(26 70% 72%); --ev-6t: hsl(26 55% 22%);
+    --ev-7: hsl(185 65% 72%); --ev-7t: hsl(185 40% 22%);
+    --ev-8: hsl(30 16% 72%); --ev-8t: hsl(30 5% 22%);
+    --ev-9: hsl(220 65% 72%); --ev-9t: hsl(220 40% 22%);
+    --ev-10: hsl(125 50% 72%); --ev-10t: hsl(125 25% 22%);
+    --ev-11: hsl(355 70% 72%); --ev-11t: hsl(355 45% 22%);
+  }
+}
+
+.no-scrollbar { scrollbar-width: none; }
+.no-scrollbar::-webkit-scrollbar { display: none; }

@@ -1,0 +1,123 @@
+"use client";
+import { useState } from "react";
+import { Dialog } from "@/components/ui/Dialog";
+import { Button } from "@/components/ui/Button";
+import { Field, Input, Select, Textarea, Toggle } from "@/components/ui/Field";
+import { Icon } from "@/components/ui/Icon";
+import { toast } from "@/components/ui/Toast";
+import { ColorPicker } from "@/components/ui/ColorPicker";
+import { api, refresh, useMe } from "@/lib/client/api";
+import type { EventView, Me } from "@/lib/types";
+
+const writable = (r: string) => r === "owner" || r === "writer";
+const addDays = (d: string, n: number) => {
+  const [y, m, dd] = d.split("-").map(Number);
+  const x = new Date(y, m - 1, dd + n);
+  return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, "0")}-${String(x.getDate()).padStart(2, "0")}`;
+};
+
+export interface EventPreset { date: string; endDate?: string; allDay?: boolean; start?: string; end?: string }
+
+type Form = { colorId: string | null; title: string; accountId: string; calendarId: string; allDay: boolean; sDate: string; eDate: string; sTime: string; eTime: string; location: string; description: string };
+
+function initForm(me: Me, event: EventView | null, preset?: EventPreset): Form {
+  if (event)
+    return {
+      colorId: event.colorId ?? null, title: event.title, accountId: event.accountId, calendarId: event.calendarId, allDay: event.allDay,
+      sDate: event.start.slice(0, 10), eDate: event.allDay ? addDays(event.end.slice(0, 10), -1) : event.end.slice(0, 10),
+      sTime: event.allDay ? "09:00" : event.start.slice(11, 16), eTime: event.allDay ? "10:00" : event.end.slice(11, 16),
+      location: event.location, description: event.description,
+    };
+  const acc = me.primaryAccountId ?? me.accounts[0]?.id ?? "";
+  const cal = me.accounts.find((a) => a.id === acc)?.calendars.find((c) => c.primary && writable(c.accessRole))?.calId ?? "";
+  return { colorId: null, title: "", accountId: acc, calendarId: cal, allDay: preset?.allDay ?? false, sDate: preset?.date ?? "", eDate: preset?.endDate ?? preset?.date ?? "", sTime: preset?.start ?? "09:00", eTime: preset?.end ?? "10:00", location: "", description: "" };
+}
+
+export function EventDialog({ event, preset, open, onClose }: { event: EventView | null; preset?: EventPreset; open: boolean; onClose: () => void }) {
+  const { data: me } = useMe();
+  return (
+    <Dialog open={open} onClose={onClose} title={event ? "Edit event" : "New event"}>
+      {me && <EventForm key={`${open}:${event?.id ?? "new"}:${preset?.date ?? ""}${preset?.endDate ?? ""}${preset?.start ?? ""}`} me={me} event={event} preset={preset} onClose={onClose} />}
+    </Dialog>
+  );
+}
+
+function EventForm({ me, event, preset, onClose }: { me: Me; event: EventView | null; preset?: EventPreset; onClose: () => void }) {
+  const [f, setF] = useState<Form>(() => initForm(me, event, preset));
+  const [err, setErr] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  const acct = me.accounts.find((a) => a.id === f.accountId);
+  const cals = (acct?.calendars ?? []).filter((c) => writable(c.accessRole));
+  const set = <K extends keyof typeof f>(k: K, v: (typeof f)[K]) => setF((x) => ({ ...x, [k]: v }));
+
+  async function save() {
+    if (!f.title.trim()) return setErr("Give the event a title.");
+    if (!event && (!f.accountId || !f.calendarId)) return setErr("Pick the account and calendar this event goes on.");
+    if (!f.sDate || !f.eDate) return setErr("Pick a date.");
+    if (f.eDate < f.sDate || (!f.allDay && f.eDate === f.sDate && f.eTime <= f.sTime)) return setErr("The event must end after it starts.");
+    const time = f.allDay
+      ? { allDay: true, start: f.sDate, end: addDays(f.eDate, 1) }
+      : { allDay: false, start: `${f.sDate}T${f.sTime}`, end: `${f.eDate}T${f.eTime}`, timeZone: me?.settings.timeZone };
+    const common = { colorId: f.colorId, title: f.title.trim(), location: f.location, description: f.description, ...time };
+    setBusy(true);
+    try {
+      if (event) await api(`/api/events/${event.accountId}/${encodeURIComponent(event.calendarId)}/${encodeURIComponent(event.id)}`, "PATCH", common);
+      else await api("/api/events", "POST", { accountId: f.accountId, calendarId: f.calendarId, ...common });
+      await refresh("/api/events");
+      onClose();
+    } catch (e) {
+      setErr((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+  async function del() {
+    if (!event || !window.confirm("Delete this event from Google Calendar? This cannot be undone.")) return;
+    try {
+      await api(`/api/events/${event.accountId}/${encodeURIComponent(event.calendarId)}/${encodeURIComponent(event.id)}`, "DELETE");
+      await refresh("/api/events");
+      onClose();
+      toast("Event deleted");
+    } catch (e) {
+      setErr((e as Error).message);
+    }
+  }
+
+  return (
+    <>
+      <form className="flex flex-col gap-4" onSubmit={(e) => { e.preventDefault(); void save(); }}>
+        <Field label="Title">{(id) => <Input id={id} value={f.title} onChange={(e) => set("title", e.target.value)} maxLength={300} />}</Field>
+        <div className="grid grid-cols-2 gap-3">
+          <Field label="Account" hint={event ? "Fixed once created" : undefined}>{(id) => (
+            <Select id={id} value={f.accountId} disabled={!!event} onChange={(e) => { const a = me.accounts.find((x) => x.id === e.target.value); setF((x) => ({ ...x, accountId: e.target.value, calendarId: a?.calendars.find((c) => c.primary && writable(c.accessRole))?.calId ?? "" })); }}>
+              {me.accounts.map((a) => <option key={a.id} value={a.id}>{a.email}{a.id === me.primaryAccountId ? " (primary)" : ""}</option>)}
+            </Select>)}</Field>
+          <Field label="Calendar">{(id) => (
+            <Select id={id} value={f.calendarId} disabled={!!event} onChange={(e) => set("calendarId", e.target.value)}>
+              {event && !cals.some((c) => c.calId === f.calendarId) && <option value={f.calendarId}>{f.calendarId}</option>}
+              {!event && <option value="" disabled>Choose</option>}
+              {cals.map((c) => <option key={c.calId} value={c.calId}>{c.summary}</option>)}
+            </Select>)}</Field>
+        </div>
+        <div className="flex items-center gap-2"><Toggle checked={f.allDay} onChange={(v) => set("allDay", v)} label="All day" /><span className="text-sm">All day</span></div>
+        <div className="grid grid-cols-2 gap-3">
+          <Field label="Starts">{(id) => <Input id={id} type="date" value={f.sDate} onChange={(e) => setF((x) => ({ ...x, sDate: e.target.value, eDate: x.eDate < e.target.value ? e.target.value : x.eDate }))} />}</Field>
+          {!f.allDay ? <Field label="Start time">{(id) => <Input id={id} type="time" value={f.sTime} onChange={(e) => set("sTime", e.target.value)} />}</Field> : <span />}
+          <Field label="Ends">{(id) => <Input id={id} type="date" value={f.eDate} min={f.sDate} onChange={(e) => set("eDate", e.target.value)} />}</Field>
+          {!f.allDay ? <Field label="End time">{(id) => <Input id={id} type="time" value={f.eTime} onChange={(e) => set("eTime", e.target.value)} />}</Field> : <span />}
+        </div>
+        <div className="flex flex-col gap-1.5"><p className="text-xs font-medium text-text-2">Colour</p><ColorPicker label="Event colour" value={f.colorId} onChange={(v) => set("colorId", v)} defaultColor={acct?.color ?? 1} /><p className="text-xs text-text-3">Saved to Google Calendar. Without one, the account colour is used.</p></div>
+        <Field label="Location">{(id) => <Input id={id} value={f.location} onChange={(e) => set("location", e.target.value)} maxLength={300} />}</Field>
+        <Field label="Description">{(id) => <Textarea id={id} value={f.description} onChange={(e) => set("description", e.target.value)} maxLength={5000} />}</Field>
+        {acct?.isDev && <p className="text-xs text-text-3">The local dev account has no Google calendar, so saving will be refused. Connect a real account in Settings.</p>}
+        {err && <p role="alert" className="text-sm text-accent-text">{err}</p>}
+        <div className="flex items-center gap-2">
+          <Button variant="primary" type="submit" disabled={busy}>{event ? "Save event" : "Create event"}</Button>
+          <Button variant="ghost" onClick={onClose}>Cancel</Button>
+          {event && <Button variant="ghost" className="ml-auto text-accent-text" onClick={del}><Icon name="trash" />Delete</Button>}
+        </div>
+      </form>
+    </>
+  );
+}
