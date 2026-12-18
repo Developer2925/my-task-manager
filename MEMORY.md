@@ -109,6 +109,9 @@ Device is CSS, not an image, so the live demo stays crisp and themable. Hidden b
 - Dark theme, recurring-event editing, overtime targets.
 
 ## Security log
+### 2026-12-18 — inline audit, sign-in failure reasons (diff-scoped, no agents)
+Scope read: OAuth callback catch block, `lib/oauth-error.ts`, login and settings error maps.
+- No finding. The callback now redirects with one of four fixed codes (`oauth_db`, `oauth_config`, `oauth_google`, `oauth`). The pages map codes to static text through a lookup, never echo the query value, and unknown codes fall back to the generic message. No error message, env value or token reaches the client. Test: `oauth-error.test.ts`.
 ### 2026-12-18 — inline audit, pay deductions estimate + chart labels (diff-scoped, no agents)
 Scope read: `payPatch` (new `healthRate`, `pensionRate`, `employmentRate`, `residentTax`, `dependents`, `insuredBase`, `commuteAllowance`), `lib/tax.ts`, PayCard, Settings pay form, HoursChart and Today week bars.
 - No finding. New fields sit inside the existing `strictObject` pay patch with bounds (rates 0–30 / 0–10, integer dependents 0–10, money cap); no new route, no new query. Tax maths is a pure client-side function over the user's own numbers. Chart labels render numbers as text only. Tests: `tax.test.ts` (maths, caps, schema bounds).

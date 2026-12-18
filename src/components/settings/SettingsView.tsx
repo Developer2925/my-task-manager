@@ -17,6 +17,9 @@ const ERR: Record<string, string> = {
   account_in_use: "That Google account already belongs to another user here.",
   no_refresh: "Google did not grant offline access. Remove this app in your Google account permissions, then connect again.",
   oauth: "Connecting the account failed. Try again.",
+  oauth_db: "The database could not be reached. Check MONGODB_URI and the database network access.",
+  oauth_config: "A server setting is missing. Check the environment variables on the server.",
+  oauth_google: "Google rejected the request. Check the client ID, secret and redirect URI in Google Cloud.",
 };
 
 const Card = ({ id, title, hint, action, children, flush }: { id?: string; title: string; hint?: string; action?: React.ReactNode; children: React.ReactNode; flush?: boolean }) => (

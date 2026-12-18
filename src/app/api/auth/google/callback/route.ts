@@ -6,6 +6,7 @@ import { exchangeCode, syncCalendars, userinfo } from "@/lib/google";
 import { clearCookie, readSession, sessionCookie, signSession } from "@/lib/session";
 import { Account, User } from "@/lib/models";
 import { redirectTo } from "@/lib/redirect";
+import { oauthFailure } from "@/lib/oauth-error";
 
 const back = (path: string) => redirectTo(`${env.appUrl}${path}`);
 
@@ -50,7 +51,8 @@ export async function GET(req: Request) {
     return res;
   } catch (e) {
     console.error("oauth callback", (e as Error).message);
-    return back(add ? "/settings?error=oauth" : "/login?error=oauth");
+    const why = oauthFailure(e);
+    return back(add ? `/settings?error=${why}` : `/login?error=${why}`);
   }
 }
 
