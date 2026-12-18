@@ -8,7 +8,7 @@ import { cn } from "@/lib/client/util";
 // Laptop-screen version of the preview. Drawn at 1080 x 675 (16:10, MacBook Air 13 in).
 // The app body is laid out at real size (1500 x 860) and scaled by .72, so type and spacing are the real app's.
 
-export type Tab = "tasks" | "calendar" | "work";
+export type Tab = "today" | "tasks" | "calendar" | "work";
 
 const TABS: { id: Tab; label: string }[] = [
   { id: "tasks", label: "Tasks" },
@@ -16,8 +16,8 @@ const TABS: { id: Tab; label: string }[] = [
   { id: "work", label: "Work" },
 ];
 
-const NAV: { id: Tab | null; label: string; icon: IconName }[] = [
-  { id: null, label: "Today", icon: "sun" },
+const NAV: { id: Tab; label: string; icon: IconName }[] = [
+  { id: "today", label: "Today", icon: "sun" },
   { id: "tasks", label: "Tasks", icon: "tasks" },
   { id: "calendar", label: "Calendar", icon: "calendar" },
   { id: "work", label: "Work", icon: "clock" },
@@ -53,7 +53,7 @@ export function DesktopWindow({ tab, setTab, children }: { tab: Tab; setTab: (t:
               {NAV.map((n) => {
                 const on = n.id === tab;
                 return (
-                  <button key={n.label} type="button" disabled={!n.id} onClick={() => n.id && setTab(n.id)} aria-current={on ? "page" : undefined} className={cn("press flex h-10 items-center gap-3 rounded-control px-3 text-sm", on ? "bg-surface font-medium shadow-1" : "text-text-2 hover:bg-hover disabled:pointer-events-none")}>
+                  <button key={n.label} type="button" onClick={() => setTab(n.id)} aria-current={on ? "page" : undefined} className={cn("press flex h-10 items-center gap-3 rounded-control px-3 text-sm", on ? "bg-surface font-medium shadow-1" : "text-text-2 hover:bg-hover ")}>
                     <Icon name={n.icon} size={16} />
                     {n.label}
                   </button>

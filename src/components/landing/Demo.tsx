@@ -53,6 +53,7 @@ export function Demo() {
   const panes = (
     <AnimatePresence mode="wait" initial={false}>
       <motion.div key={tab} className={wide ? "h-full" : undefined} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.16, ease: [0.23, 1, 0.32, 1] }}>
+        {tab === "today" && <Page wide={wide} title="Today"><TodayPane tasks={tasks} setTasks={setTasks} /></Page>}
         {tab === "tasks" && <Page wide={wide} title="Tasks"><TasksPane tasks={tasks} setTasks={setTasks} /></Page>}
         {tab === "calendar" && (
           <Page wide={wide} title="Calendar">
@@ -139,7 +140,18 @@ function TasksPane({ tasks, setTasks }: { tasks: DemoTask[]; setTasks: React.Dis
       <ul className="mt-2 flex flex-col gap-2">
         <AnimatePresence initial={false}>
           {tasks.map((t) => (
-            <motion.li key={t.id} layout initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, scale: 0.98 }} transition={{ type: "spring", duration: 0.35, bounce: 0.1 }} className="flex items-start gap-3 rounded-card bg-surface px-4 py-3 shadow-1">
+            <TaskItem key={t.id} t={t} setTasks={setTasks} />
+          ))}
+        </AnimatePresence>
+      </ul>
+      {tasks.length === 0 && <p className="mt-6 text-center text-sm text-text-3">All clear. Add a task above.</p>}
+    </div>
+  );
+}
+
+function TaskItem({ t, setTasks }: { t: DemoTask; setTasks: React.Dispatch<React.SetStateAction<DemoTask[]>> }) {
+  return (
+<motion.li layout initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, scale: 0.98 }} transition={{ type: "spring", duration: 0.35, bounce: 0.1 }} className="flex items-start gap-3 rounded-card bg-surface px-4 py-3 shadow-1">
               <button type="button" onClick={() => setTasks((all) => all.map((x) => (x.id === t.id ? { ...x, status: NEXT[x.status] } : x)))} aria-label={`${LABEL[t.status]}. Move to ${LABEL[NEXT[t.status]]}`} title={`Move to ${LABEL[NEXT[t.status]]}`} className={cn("press mt-0.5 shrink-0", TONE[t.status])}>
                 <Icon name={ICON[t.status]} size={18} />
               </button>
@@ -155,10 +167,29 @@ function TasksPane({ tasks, setTasks }: { tasks: DemoTask[]; setTasks: React.Dis
                 <Icon name="x" size={14} />
               </button>
             </motion.li>
-          ))}
-        </AnimatePresence>
+  );
+}
+
+function TodayPane({ tasks, setTasks }: { tasks: DemoTask[]; setTasks: React.Dispatch<React.SetStateAction<DemoTask[]>> }) {
+  const open = tasks.filter((t) => t.status !== "done");
+  const overdue = open.filter((t) => t.due?.startsWith("Overdue"));
+  const today = open.filter((t) => t.due?.startsWith("Today"));
+  const done = tasks.filter((t) => t.status === "done");
+  const group = (label: string, list: DemoTask[], tone?: string) => (
+    <section aria-label={label}>
+      <h3 className={cn("mb-2 px-1 text-xs font-medium", tone ?? "text-text-2")}>{label} <span className="mono text-text-3">{list.length}</span></h3>
+      <ul className="flex flex-col gap-2">
+        <AnimatePresence initial={false}>{list.map((t) => <TaskItem key={t.id} t={t} setTasks={setTasks} />)}</AnimatePresence>
       </ul>
-      {tasks.length === 0 && <p className="mt-6 text-center text-sm text-text-3">All clear. Add a task above.</p>}
+    </section>
+  );
+  return (
+    <div className="mx-auto flex max-w-2xl flex-col gap-6">
+      <p className="px-1 text-sm text-text-2">Friday, December 18</p>
+      {overdue.length > 0 && group("Overdue", overdue, "text-accent-text")}
+      {group("Due today", today)}
+      {done.length > 0 && group("Done", done)}
+      {overdue.length + today.length === 0 && <p className="text-center text-sm text-text-3">Nothing due. Enjoy the quiet.</p>}
     </div>
   );
 }
