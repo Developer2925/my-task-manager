@@ -5,8 +5,9 @@ import { safeEqual, seal } from "@/lib/crypto";
 import { exchangeCode, syncCalendars, userinfo } from "@/lib/google";
 import { clearCookie, readSession, sessionCookie, signSession } from "@/lib/session";
 import { Account, User } from "@/lib/models";
+import { redirectTo } from "@/lib/redirect";
 
-const back = (path: string) => Response.redirect(`${env.appUrl}${path}`, 302);
+const back = (path: string) => redirectTo(`${env.appUrl}${path}`);
 
 export async function GET(req: Request) {
   const q = new URL(req.url).searchParams;

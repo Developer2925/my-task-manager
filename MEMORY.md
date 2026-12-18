@@ -122,4 +122,5 @@ Scope read: OAuth start/callback (state cookie, add vs login), session JWT, CSRF
 - Open (Low): invalid ids in `/api/tasks/[id]` return 500 (CastError), not 400.
 - 2026-12-18 landing (`/`, `components/landing`): public route, reads the session only to redirect; the preview sends no requests and stores nothing; no new input reaches a server. No finding.
 - 2026-12-18 landing rework (laptop frame, desktop demo, nav, cursor removal, hero CTA to /login, `suppressHydrationWarning` on body for extension-injected attributes): front-end only, no new server input, no new network call, no dangerouslySetInnerHTML. No finding.
+- 2026-12-18 login bug (not a vulnerability): `Response.redirect()` headers are immutable, so appending the session Set-Cookie threw and the callback fell into `/login?error=oauth`. Fixed with `redirectTo()` (mutable headers), test first. Diff-scoped review of the callback: cookie attributes, state check and scoping unchanged. No finding.
 - Not covered: real Google flows, deployed headers/proxy behaviour, IDOR with two real users (dev login makes one user).
