@@ -65,6 +65,7 @@ export function WorkView() {
     { label: "Hours this month", value: fmtHM(sum.toDateMin), sub: `to ${asOfShort}${provisional ? ", today in progress" : ""}` },
     { label: `Against ${prevName}, same point`, value: `${delta > 0 ? "+" : ""}${fmtHM(delta)}`, sub: `${fmtHM(sum.prevToDateMin)} through ${Math.min(sum.throughDay, daysInMonth(shiftMonth(m, -1)))} ${prevName.slice(0, 3)}`, tone: delta > 0 ? "text-done" : delta < 0 ? "text-accent-text" : "" },
     { label: "Days worked", value: String(sum.daysWorked), sub: `${full} full, ${half} half, ${leave} leave` },
+    { label: "Office days", value: String(sum.officeDays), sub: sum.daysWorked ? `of ${sum.daysWorked} worked, rest remote or unmarked` : "none worked yet" },
     { label: "Against target", value: `${sum.vsTargetMin > 0 ? "+" : ""}${fmtHM(sum.vsTargetMin)}`, sub: `target ${fmtHM(sum.expectedMin)}, ${fmtHM(target)} per full day` },
   ];
   const startAt = Math.max(0, (Number(selected.slice(8)) - 8) * 40);
@@ -81,8 +82,8 @@ export function WorkView() {
           <Button variant="primary" onClick={clock}>{clockLabel}</Button>
         </div>
       </header>
-      <dl className="grid grid-cols-2 overflow-hidden rounded-card bg-surface shadow-1 lg:grid-cols-4">
-        {stats.map((x, i) => <div key={x.label} className={cn("flex flex-col gap-1 p-4", i > 0 && "lg:border-l lg:border-hairline", i % 2 === 1 && "border-l border-hairline lg:border-l", i > 1 && "border-t border-hairline lg:border-t-0")}><dt className="text-xs leading-4 text-text-2">{x.label}</dt><dd className={cn("mono text-[30px] leading-9 font-semibold", x.tone)}>{x.value}</dd><dd className="text-xs leading-4 text-text-2">{x.sub}</dd></div>)}
+      <dl className="grid grid-cols-2 overflow-hidden rounded-card bg-surface shadow-1 lg:grid-cols-5">
+        {stats.map((x, i) => <div key={x.label} className={cn("flex flex-col gap-1 p-4", i === stats.length - 1 && stats.length % 2 === 1 && "col-span-2 lg:col-span-1", i > 0 && "lg:border-l lg:border-hairline", i % 2 === 1 && "border-l border-hairline lg:border-l", i > 1 && "border-t border-hairline lg:border-t-0")}><dt className="text-xs leading-4 text-text-2">{x.label}</dt><dd className={cn("mono text-[30px] leading-9 font-semibold", x.tone)}>{x.value}</dd><dd className="text-xs leading-4 text-text-2">{x.sub}</dd></div>)}
       </dl>
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_380px]">
         <div className="flex min-w-0 flex-col gap-4">
