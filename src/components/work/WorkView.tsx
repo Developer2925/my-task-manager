@@ -12,6 +12,7 @@ import { breakdown, NO_PAY, summarize, workedMin, type PayCfg } from "@/lib/hour
 import { DayPanel } from "./DayPanel";
 import { HoursChart } from "./HoursChart";
 import { PayCard } from "./PayCard";
+import { MarkDays } from "./MarkDays";
 import { useMedia } from "@/lib/client/useMedia";
 import type { WorkDayView } from "@/lib/types";
 
@@ -25,6 +26,7 @@ export function WorkView() {
   const m = month ?? monthOf(today);
   const { data } = useWork(m);
   const [sel, setSel] = useState<string | null>(null);
+  const [marking, setMarking] = useState(false);
   const wide = useMedia("(min-width: 1024px)");
   const roomy = useMedia("(min-width: 640px)");
   const target = me?.settings.targetDailyMin ?? 480;
@@ -82,9 +84,11 @@ export function WorkView() {
         </div>
         <div className="ml-auto flex gap-2 max-sm:order-2">
           <a href={`/api/export?kind=work&month=${m}`} className="press inline-flex h-9 items-center rounded-control border border-edge bg-surface px-4 text-sm font-medium hover:bg-hover">Export<span className="max-sm:hidden">&nbsp;CSV</span></a>
+          <Button onClick={() => setMarking(true)}><Icon name="calendar" />Mark days</Button>
           <Button variant="primary" onClick={clock}>{clockLabel}</Button>
         </div>
       </header>
+      {me && <MarkDays open={marking} onClose={() => setMarking(false)} month={m} byDate={byDate} settings={me.settings} />}
       <dl className="grid grid-cols-2 overflow-hidden rounded-card bg-surface shadow-1 lg:grid-cols-5">
         {stats.map((x, i) => <div key={x.label} className={cn("flex flex-col gap-1 p-4", i === stats.length - 1 && stats.length % 2 === 1 && "col-span-2 lg:col-span-1", i > 0 && "lg:border-l lg:border-hairline", i % 2 === 1 && "border-l border-hairline lg:border-l", i > 1 && "border-t border-hairline lg:border-t-0")}><dt className="text-xs leading-4 text-text-2">{x.label}</dt><dd className={cn("mono text-[30px] leading-9 font-semibold", x.tone)}>{x.value}</dd><dd className="text-xs leading-4 text-text-2">{x.sub}</dd></div>)}
       </dl>
