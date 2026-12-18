@@ -113,7 +113,7 @@ export function DeviceFrame({ children }: { children: React.ReactNode }) {
                   <span>9:41</span>
                   <span className="flex items-center gap-0.5"><span className="h-[11px] w-[22px] rounded-[3.5px] bg-text" /><span className="h-1 w-0.5 rounded-sm bg-text/40" /></span>
                 </div>
-                <div className="no-scrollbar h-[560px] overflow-y-auto overscroll-contain">{children}</div>
+                <div className="no-scrollbar h-[560px] overflow-y-auto">{children}</div>
               </div>
             </div>
           )}

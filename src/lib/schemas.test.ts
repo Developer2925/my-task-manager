@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { eventBody, mePatch, taskPatch } from "./schemas";
+import { eventBody, mePatch, taskPatch, workPut } from "./schemas";
 import { chipStyle } from "./palette";
 
 const ev = { accountId: "a".repeat(24), calendarId: "primary", title: "Clinic", allDay: false, start: "2026-12-18T09:00", end: "2026-12-18T10:00" };
@@ -30,5 +30,23 @@ describe("settings time zone", () => {
   });
   it("rejects unknown zones", () => {
     expect(tz("Mars/Base")).toBe(false);
+  });
+});
+
+describe("commute", () => {
+  const day = (commute: unknown) => workPut.safeParse({ kind: "full", commute }).success;
+  it("accepts 0 to 100000 and defaults to 0", () => {
+    expect(day(0)).toBe(true);
+    expect(day(420)).toBe(true);
+    expect(workPut.parse({ kind: "full" }).commute).toBe(0);
+  });
+  it("rejects negative, huge, and non-number values", () => {
+    expect(day(-1)).toBe(false);
+    expect(day(100_001)).toBe(false);
+    expect(day("420")).toBe(false);
+  });
+  it("fare setting is bounded", () => {
+    const f = (v: unknown) => mePatch.safeParse({ settings: { commuteFare: v } }).success;
+    expect([f(210), f(0), f(-5), f(50_001)]).toEqual([true, true, false, false]);
   });
 });

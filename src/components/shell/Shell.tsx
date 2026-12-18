@@ -14,6 +14,7 @@ const NAV: { href: string; label: string; icon: IconName }[] = [
   { href: "/tasks", label: "Tasks", icon: "tasks" },
   { href: "/calendar", label: "Calendar", icon: "calendar" },
   { href: "/work", label: "Work", icon: "clock" },
+  { href: "/expenses", label: "Expenses", icon: "yen" },
   { href: "/settings", label: "Settings", icon: "settings" },
 ];
 
@@ -57,7 +58,7 @@ function Sidebar({ path }: { path: string }) {
 
 function TabBar({ path }: { path: string }) {
   return (
-    <nav aria-label="Main" className="glass fixed bottom-[calc(28px+env(safe-area-inset-bottom))] left-1/2 z-30 flex h-16 w-72 -translate-x-1/2 items-center justify-around rounded-full bg-[color-mix(in_srgb,var(--surface)_72%,transparent)] px-2 shadow-3 backdrop-blur-[24px] md:hidden">
+    <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-30 flex h-[calc(64px+env(safe-area-inset-bottom))] items-center justify-around border-t border-hairline bg-surface px-2 pb-[env(safe-area-inset-bottom)] md:hidden">
       {NAV.map((n) => {
         const on = path.startsWith(n.href);
         return (
@@ -77,7 +78,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
     <MotionConfig reducedMotion="user">
       <ClickFX />
       <Sidebar path={path} />
-      <main className="min-h-dvh px-4 pt-6 pb-32 md:ml-[232px] md:px-8 md:pt-6 md:pb-12">{children}</main>
+      <main className="min-h-dvh px-4 pt-6 pb-[calc(88px+env(safe-area-inset-bottom))] md:ml-[232px] md:px-8 md:pt-6 md:pb-12">{children}</main>
       <TabBar path={path} />
       <Toaster />
     </MotionConfig>

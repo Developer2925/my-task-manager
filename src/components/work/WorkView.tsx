@@ -26,6 +26,7 @@ export function WorkView() {
   const { data } = useWork(m);
   const [sel, setSel] = useState<string | null>(null);
   const wide = useMedia("(min-width: 1024px)");
+  const roomy = useMedia("(min-width: 640px)");
   const target = me?.settings.targetDailyMin ?? 480;
   const pay = me?.settings.pay;
   const cfg = useMemo(() => ({ ...NO_PAY, ...pay }) as PayCfg, [pay]);
@@ -44,9 +45,9 @@ export function WorkView() {
 
   const td = byDate.get(today);
   async function clock() {
-    const base: WorkDayView = td ?? { date: today, kind: "full", atOffice: false, visits: [], start: null, end: null, breakStart: null, breakEnd: null, note: "", leaveType: null };
+    const base: WorkDayView = td ?? { date: today, kind: "full", atOffice: false, commute: 0, visits: [], start: null, end: null, breakStart: null, breakEnd: null, note: "", leaveType: null };
     const starting = !base.start;
-    const d = { kind: base.kind === "half" ? "half" : "full", atOffice: base.atOffice, visits: base.visits, leaveType: base.leaveType ?? null, start: base.start ?? nowHM(tz), end: starting ? null : nowHM(tz), breakStart: base.breakStart, breakEnd: base.breakEnd, note: base.note };
+    const d = { kind: base.kind === "half" ? "half" : "full", atOffice: base.atOffice, commute: base.commute, visits: base.visits, leaveType: base.leaveType ?? null, start: base.start ?? nowHM(tz), end: starting ? null : nowHM(tz), breakStart: base.breakStart, breakEnd: base.breakEnd, note: base.note };
     await api(`/api/work/${today}`, "PUT", d);
     await refresh("/api/work");
     toast(starting ? `Day started at ${d.start}` : `Day ended at ${d.end}`);
@@ -68,31 +69,34 @@ export function WorkView() {
     { label: "Office days", value: String(sum.officeDays), sub: sum.daysWorked ? `of ${sum.daysWorked} worked, rest remote or unmarked` : "none worked yet" },
     { label: "Against target", value: `${sum.vsTargetMin > 0 ? "+" : ""}${fmtHM(sum.vsTargetMin)}`, sub: `target ${fmtHM(sum.expectedMin)}, ${fmtHM(target)} per full day` },
   ];
-  const startAt = Math.max(0, (Number(selected.slice(8)) - 8) * 40);
+  const startAt = Math.max(0, (Number(selected.slice(8)) - 8) * (roomy ? 40 : 76));
 
   return (
-    <div className="mx-auto flex max-w-[1400px] flex-col gap-4">
+    <div className="mx-auto flex max-w-[1400px] flex-col gap-4 lg:h-[calc(100dvh-72px)]">
       <header className="page-head flex flex-wrap items-center gap-2">
-        <h1 className="mr-2 text-2xl leading-[30px] font-semibold">Work sheet</h1>
+        <h1 className="mr-2 text-2xl leading-[30px] font-semibold whitespace-nowrap max-sm:order-1 max-sm:flex-1">Work sheet</h1>
+        <div className="flex items-center gap-1 max-sm:order-3 max-sm:w-full">
         <IconButton label="Previous month" onClick={() => setMonth(shiftMonth(m, -1))}><Icon name="left" /></IconButton>
-        <span className="min-w-32 text-center text-sm font-semibold">{label}</span>
+        <span className="min-w-28 text-center text-sm font-semibold sm:min-w-32">{label}</span>
         <IconButton label="Next month" onClick={() => setMonth(shiftMonth(m, 1))}><Icon name="right" /></IconButton>
-        <div className="ml-auto flex gap-2">
-          <a href={`/api/export?kind=work&month=${m}`} className="press inline-flex h-9 items-center rounded-control border border-edge bg-surface px-4 text-sm font-medium hover:bg-hover">Export CSV</a>
+        </div>
+        <div className="ml-auto flex gap-2 max-sm:order-2">
+          <a href={`/api/export?kind=work&month=${m}`} className="press inline-flex h-9 items-center rounded-control border border-edge bg-surface px-4 text-sm font-medium hover:bg-hover">Export<span className="max-sm:hidden">&nbsp;CSV</span></a>
           <Button variant="primary" onClick={clock}>{clockLabel}</Button>
         </div>
       </header>
       <dl className="grid grid-cols-2 overflow-hidden rounded-card bg-surface shadow-1 lg:grid-cols-5">
         {stats.map((x, i) => <div key={x.label} className={cn("flex flex-col gap-1 p-4", i === stats.length - 1 && stats.length % 2 === 1 && "col-span-2 lg:col-span-1", i > 0 && "lg:border-l lg:border-hairline", i % 2 === 1 && "border-l border-hairline lg:border-l", i > 1 && "border-t border-hairline lg:border-t-0")}><dt className="text-xs leading-4 text-text-2">{x.label}</dt><dd className={cn("mono text-[30px] leading-9 font-semibold", x.tone)}>{x.value}</dd><dd className="text-xs leading-4 text-text-2">{x.sub}</dd></div>)}
       </dl>
-      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_380px]">
-        <div className="flex min-w-0 flex-col gap-4">
+      <div className="grid items-start gap-4 lg:min-h-0 lg:flex-1 lg:grid-cols-[minmax(0,1fr)_380px] lg:items-stretch">
+        <div className="no-native-scroll -m-2 flex min-w-0 flex-col gap-4 p-2 lg:h-full lg:overflow-y-auto lg:[&>*]:shrink-0">
           <div className="rounded-card bg-surface p-4 shadow-1"><HoursChart month={m} len={len} days={days} prevDays={data?.prevDays ?? []} prevLabel={prevName} label={monthName} target={target} selected={selected} onPick={setSel} /></div>
           <PayCard sum={sum} cfg={cfg} monthLabel={label} asOf={asOf} />
-          <section className="overflow-hidden rounded-card bg-surface shadow-1" aria-label="Days">
-            <Scroll className="max-h-[28rem]" startAt={startAt}>
-              <table className="w-full min-w-[34rem] text-sm">
-                <thead className="sticky top-0 bg-surface"><tr className="text-xs text-text-2"><th scope="col" className="px-4 py-3 text-left font-normal">Date</th><th scope="col" className="text-left font-normal">Kind</th><th scope="col" className="text-left font-normal">Worked</th><th scope="col" className="text-left font-normal">Break</th><th scope="col" className="px-4 text-left font-normal">Hours</th></tr></thead>
+          <section className="overflow-hidden rounded-card bg-surface shadow-1 lg:overflow-clip" aria-label="Days">
+            {/* From lg the column scrolls, so the table must not trap the wheel: no inner scroller, header sticks to the column. */}
+            <Scroll className="max-h-[28rem] lg:max-h-none" innerClass="lg:overflow-y-visible" startAt={startAt}>
+              <table className="hidden w-full min-w-[34rem] text-sm sm:table">
+                <thead className="sticky top-0 z-10 bg-surface lg:-top-2"><tr className="text-xs text-text-2"><th scope="col" className="px-4 py-3 text-left font-normal">Date</th><th scope="col" className="text-left font-normal">Kind</th><th scope="col" className="text-left font-normal">Worked</th><th scope="col" className="text-left font-normal">Break</th><th scope="col" className="px-4 text-left font-normal">Hours</th></tr></thead>
                 <tbody>
                   {Array.from({ length: len }, (_, i) => {
                     const date = `${m}-${String(i + 1).padStart(2, "0")}`;
@@ -117,10 +121,41 @@ export function WorkView() {
                   })}
                 </tbody>
               </table>
+              {/* Below sm a table needs sideways scrolling, so each day is a two-line row instead. */}
+              <ul className="divide-y divide-hairline sm:hidden">
+                {Array.from({ length: len }, (_, i) => {
+                  const date = `${m}-${String(i + 1).padStart(2, "0")}`;
+                  const d = effByDate.get(date);
+                  const open = !!byDate.get(date)?.start && !byDate.get(date)?.end;
+                  const wd = new Date(`${date}T00:00`).toLocaleDateString("en-GB", { weekday: "short" });
+                  const dd = new Date(`${date}T00:00`).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+                  const bd = d ? breakdown(d, target, cfg) : null;
+                  const min = d ? workedMin(d) : 0;
+                  const on = date === selected;
+                  const quiet = !d || d.kind === "off" || d.kind === "leave" || d.kind === "holiday";
+                  const done = !!d?.start && !open;
+                  const kind = d ? `${KIND[d.kind]}${d.kind === "leave" && bd ? `, ${bd.paidLeaveMin ? "paid" : "unpaid"}` : ""}` : "Not entered";
+                  const span = d?.start ? `${d.start}\u2013${open ? "now" : d.end ?? ""}` : "";
+                  const brk = d?.start && d.breakStart && d.breakEnd ? `Break ${d.breakStart}\u2013${d.breakEnd}` : "";
+                  return (
+                    <li key={date}>
+                      <button type="button" aria-pressed={on} onClick={() => setSel(date)} className={cn("flex min-h-16 w-full items-center gap-4 py-3 px-4 text-left hover:bg-hover", on && "bg-accent-tint hover:bg-accent-tint", quiet && "text-text-3")}>
+                        <span className="flex w-14 shrink-0 flex-col"><span className={cn("mono text-sm font-semibold", quiet && "font-normal")}>{dd}</span><span className="text-xs leading-4 text-text-3">{wd}</span></span>
+                        <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                          <span className="flex items-center gap-2 text-sm">{kind}{done && <Icon name="st-done" size={16} className="text-accent-text" />}{d?.atOffice && <Icon name="office" size={14} className="text-text-3" />}</span>
+                          {span && <span className="mono truncate text-xs leading-4 text-text-2">{span}</span>}
+                          {brk && <span className="mono truncate text-xs leading-4 text-text-3">{brk}</span>}
+                        </span>
+                        {d && <span className="flex shrink-0 flex-col items-end gap-1"><span className={cn("mono text-sm font-semibold", min === 0 && "font-normal")}>{fmtHM(min)}</span><span className="h-1.5 w-16 overflow-hidden rounded-full bg-hover"><span className="block h-full rounded-full bg-ink" style={{ width: `${Math.min(100, (min / (target * 1.25)) * 100)}%` }} /></span></span>}
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
             </Scroll>
           </section>
         </div>
-        {wide && <aside className="h-fit rounded-card bg-surface p-4 shadow-1 lg:sticky lg:top-20" aria-label="Day details">{panel}</aside>}
+        {wide && <div className="no-native-scroll -m-2 p-2 lg:h-full lg:overflow-y-auto"><aside className="rounded-card bg-surface p-4 shadow-1" aria-label="Day details">{panel}</aside></div>}
       </div>
       {!wide && <Dialog open={sel !== null} onClose={() => setSel(null)} title="Day details">{panel}</Dialog>}
     </div>

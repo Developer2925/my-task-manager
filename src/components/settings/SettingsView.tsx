@@ -166,13 +166,13 @@ function WorkDefaults({ me }: { me: Me }) {
   );
 }
 
-const NUM: (keyof PayCfg)[] = ["fixedSalary", "fixedAllowance", "fixedOvertime", "fixedOvertimeHours", "overtime", "night", "unpaidDeduction"];
+const NUM: (keyof PayCfg)[] = ["fixedSalary", "fixedAllowance", "fixedOvertime", "fixedOvertimeHours", "overtime", "night", "unpaidDeduction", "healthRate", "pensionRate", "employmentRate", "residentTax", "dependents", "insuredBase"];
 function PayForm({ me }: { me: Me }) {
   const init = { ...NO_PAY, ...me.settings.pay } as PayCfg;
   const [p, setP] = useState<Record<string, string>>(() => ({ ...Object.fromEntries(NUM.map((k) => [k, init[k] ? String(init[k]) : ""])), currency: init.currency, nightStart: init.nightStart, nightEnd: init.nightEnd }));
   const [cover, setCover] = useState(init.fixedCoversNight);
   const n = (k: string, l: string, hint?: string) => <Field label={l} hint={hint}>{(id) => <Input id={id} type="number" min={0} step="any" value={p[k]} onChange={(e) => setP({ ...p, [k]: e.target.value })} />}</Field>;
-  const save = () => patchMe({ settings: { pay: { currency: p.currency.toUpperCase(), ...Object.fromEntries(NUM.map((k) => [k, Number(p[k]) || 0])), nightStart: p.nightStart, nightEnd: p.nightEnd, fixedCoversNight: cover } } }, "Salary saved");
+  const save = () => patchMe({ settings: { pay: { currency: p.currency.toUpperCase(), ...Object.fromEntries(NUM.map((k) => [k, k === "dependents" ? Math.round(Number(p[k]) || 0) : Number(p[k]) || 0])), nightStart: p.nightStart, nightEnd: p.nightEnd, fixedCoversNight: cover } } }, "Salary saved");
   return (
     <Card id="pay" title="Pay" hint="Type in your own salary structure. Nothing is assumed. Pay is an estimate for your own tracking.">
       <div className="grid gap-3 sm:grid-cols-2">
@@ -188,6 +188,16 @@ function PayForm({ me }: { me: Me }) {
         <Field label="Late-night ends">{(id) => <TimePicker id={id} value={p.nightEnd} onChange={(v) => setP({ ...p, nightEnd: v })} />}</Field>
       </div>
       <div className="flex items-center justify-between gap-3"><span className="text-sm">Late-night overtime counts toward the fixed hours</span><Toggle checked={cover} onChange={setCover} label="Late-night overtime counts toward the fixed hours" /></div>
+      <h3 className="pt-2 text-sm font-medium">Estimated deductions</h3>
+      <p className="-mt-2 text-xs text-text-3">Shown under your pay as an approximate take-home. Employee share, as a percent of pay. Travel expenses from the work sheet are added tax-free. Insurance follows the standard monthly remuneration, which is fixed for months at a time. Check each line against your payslip. Japan only (JPY).</p>
+      <div className="grid gap-3 sm:grid-cols-2">
+        {n("insuredBase", "Standard monthly remuneration", "On your insurance notice. 0 follows your pay")}
+        {n("healthRate", "Health insurance, %", "Your payslip amount divided by the line above")}
+        {n("pensionRate", "Pension, %", "9.15 for most employees")}
+        {n("employmentRate", "Employment insurance, %", "Of all pay, travel expenses included")}
+        {n("residentTax", "Resident tax per month", "From the notice, 0 if none yet")}
+        {n("dependents", "Dependents", "Counted for income tax")}
+      </div>
       <div><Button variant="primary" onClick={save}>Save salary</Button></div>
     </Card>
   );
@@ -195,8 +205,14 @@ function PayForm({ me }: { me: Me }) {
 
 function PlacesForm({ me }: { me: Me }) {
   const [places, setPlaces] = useState((me.settings.places ?? []).map((x) => ({ ...x })));
+  const [fare, setFare] = useState(me.settings.commuteFare ?? 210);
   return (
-    <Card title="Places" hint="Offices and locations you visit. Pick them on a day to fill in the travel expense.">
+    <Card title="Travel" hint="Commute to your regular office, and other offices you visit. Both fill in the travel expense on a day.">
+      <div className="grid grid-cols-[8rem_1fr] items-end gap-3">
+        <Field label="Commute fare, one way">{(id) => <Input id={id} type="number" min={0} step="any" value={fare || ""} onChange={(e) => setFare(Math.max(0, Number(e.target.value) || 0))} />}</Field>
+        <p className="pb-2 text-xs text-text-3">An office day gets twice this ({fare * 2} {me.settings.pay?.currency ?? "JPY"}). You can change it on any day.</p>
+      </div>
+      <h3 className="pt-2 text-sm font-medium">Other offices</h3>
       {places.map((p, i) => (
         <div key={p.id} className="grid grid-cols-[1fr_8rem_auto] items-end gap-2">
           <Field label="Place">{(id) => <Input id={id} value={p.name} maxLength={100} onChange={(e) => setPlaces(places.map((x, j) => (j === i ? { ...x, name: e.target.value } : x)))} />}</Field>
@@ -204,7 +220,7 @@ function PlacesForm({ me }: { me: Me }) {
           <button type="button" aria-label={`Remove ${p.name || "place"}`} className="press mb-1.5 p-1.5 text-text-3 hover:text-text" onClick={() => setPlaces(places.filter((_, j) => j !== i))}><Icon name="x" /></button>
         </div>
       ))}
-      <div className="flex gap-2"><Button onClick={() => setPlaces([...places, { id: uid(), name: "", expense: 0 }])}><Icon name="plus" />Add place</Button><Button variant="primary" onClick={() => patchMe({ settings: { places: places.filter((x) => x.name.trim()).map((x) => ({ ...x, name: x.name.trim() })) } }, "Places saved")}>Save places</Button></div>
+      <div className="flex gap-2"><Button onClick={() => setPlaces([...places, { id: uid(), name: "", expense: 0 }])}><Icon name="plus" />Add place</Button><Button variant="primary" onClick={() => patchMe({ settings: { commuteFare: fare, places: places.filter((x) => x.name.trim()).map((x) => ({ ...x, name: x.name.trim() })) } }, "Travel saved")}>Save travel</Button></div>
     </Card>
   );
 }

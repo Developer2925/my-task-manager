@@ -46,7 +46,7 @@ export function CalendarView() {
   const { data: me } = useMe();
   const tz = me?.settings.timeZone;
   const today = todayIn(tz);
-  const [mode, setMode] = useState<Mode>("week");
+  const [mode, setMode] = useState<Mode>("month");
   const [cur, setCur] = useState<string | null>(null);
   const anchor = cur ?? today;
   const weekStart = me?.settings.weekStart ?? 1;
@@ -147,9 +147,9 @@ export function CalendarView() {
         <Button variant="primary" onClick={() => openNew()}>New event</Button>
       </header>
       <div className="grid items-start gap-4 lg:grid-cols-[224px_minmax(0,1fr)]">
-        <aside className="hidden flex-col gap-4 lg:flex">
-          <MiniMonth anchor={anchor} today={today} weekStart={weekStart} shift={miniShift} setShift={setMiniShift} onPick={goto} accounts={me?.accounts ?? []} onEvent={openEvent} onAdd={(d) => openNew({ date: d })} inView={(d) => d >= days[0] && d <= days[days.length - 1] && mode !== "month"} />
-          <Calendars accounts={me?.accounts ?? []} />
+        <aside className="flex flex-col gap-4">
+          <div className="rounded-card bg-surface p-3 shadow-1 lg:rounded-none lg:bg-transparent lg:p-0 lg:shadow-none"><MiniMonth anchor={anchor} today={today} weekStart={weekStart} shift={miniShift} setShift={setMiniShift} onPick={goto} accounts={me?.accounts ?? []} onEvent={openEvent} onAdd={(d) => openNew({ date: d })} inView={(d) => d >= days[0] && d <= days[days.length - 1] && mode !== "month"} /></div>
+          <div className="hidden lg:block"><Calendars accounts={me?.accounts ?? []} /></div>
         </aside>
         <div className="flex min-w-0 flex-col gap-3">
           {range ? (

@@ -40,6 +40,7 @@ export interface Settings {
   halfDay: Block;
   pay?: Partial<PayCfg>;
   places?: { id: string; name: string; expense: number }[];
+  commuteFare?: number;
 }
 export interface Me {
   id: string;
@@ -77,12 +78,22 @@ export interface TaskView {
   reason?: ReasonId | null;
   reasonNote?: string;
 }
+export interface ExpenseView {
+  _id: string;
+  date: string;
+  title: string;
+  amount: number;
+  category: "transport" | "meals" | "supplies" | "lodging" | "other";
+  status: "claim" | "submitted" | "reimbursed";
+  note: string;
+}
 export interface WorkDayView {
   date: string;
   kind: DayKind;
   leaveType?: LeaveType | null;
   atOffice: boolean;
   visits: { id: string; place: string; expense: number }[];
+  commute: number;
   start: string | null;
   end: string | null;
   breakStart: string | null;

@@ -239,3 +239,6 @@ html::-webkit-scrollbar { display: none; }
 @media (min-width: 768px) {
   .page-head { margin-inline: -32px; padding-inline: 32px; }
 }
+
+/* No rubber-band stretch at the page ends (iOS Safari 16+, Chrome, Firefox). */
+html, body { overscroll-behavior: none; }

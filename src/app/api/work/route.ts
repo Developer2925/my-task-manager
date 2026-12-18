@@ -3,7 +3,7 @@ import { WorkDay } from "@/lib/models";
 import { monthQ } from "@/lib/schemas";
 import { shiftMonth } from "@/lib/dates";
 
-const pick = (d: InstanceType<typeof WorkDay>) => ({ date: d.date, kind: d.kind, atOffice: d.atOffice, leaveType: d.leaveType ?? null, visits: (d.visits ?? []).map((v) => ({ id: v.id, place: v.place, expense: v.expense })), start: d.start ?? null, end: d.end ?? null, breakStart: d.breakStart ?? null, breakEnd: d.breakEnd ?? null, note: d.note });
+const pick = (d: InstanceType<typeof WorkDay>) => ({ date: d.date, kind: d.kind, atOffice: d.atOffice, commute: d.commute ?? 0, leaveType: d.leaveType ?? null, visits: (d.visits ?? []).map((v) => ({ id: v.id, place: v.place, expense: v.expense })), start: d.start ?? null, end: d.end ?? null, breakStart: d.breakStart ?? null, breakEnd: d.breakEnd ?? null, note: d.note });
 
 // One call returns the month and the previous month, so the browser can compute every summary.
 export const GET = route(async (req, { uid }) => {

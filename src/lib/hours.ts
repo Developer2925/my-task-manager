@@ -1,4 +1,5 @@
 import { daysInMonth, monthOf, shiftMonth, toMin } from "./dates";
+import { DEDUCT_DEFAULTS, type DeductCfg } from "./tax";
 
 export type DayKind = "full" | "half" | "leave" | "holiday" | "off";
 /** official = paid leave, unofficial = unpaid leave. */
@@ -11,6 +12,8 @@ export interface DayLike {
   leaveType?: LeaveType | null;
   atOffice?: boolean;
   visits?: { place: string; expense: number }[];
+  /** Fare of the regular trip to the usual office (round trip). Counted only on office days. */
+  commute?: number;
   start?: string | null;
   end?: string | null;
   breakStart?: string | null;
@@ -23,7 +26,7 @@ export interface DayLike {
  *   + overtime beyond that, paid per minute at `overtime` (normal) or `night` (late-night) per hour
  *   - `unpaidDeduction` per hour of unofficial leave.
  */
-export interface PayCfg {
+export interface PayCfg extends DeductCfg {
   currency: string;
   fixedSalary: number;
   fixedAllowance: number; // fixed monthly allowance, paid in full
@@ -38,7 +41,7 @@ export interface PayCfg {
 }
 export const NO_PAY: PayCfg = {
   currency: "JPY", fixedSalary: 0, fixedAllowance: 0, fixedOvertime: 0, fixedOvertimeHours: 20, overtime: 0, night: 0,
-  nightStart: "22:00", nightEnd: "05:00", unpaidDeduction: 0, fixedCoversNight: true,
+  nightStart: "22:00", nightEnd: "05:00", unpaidDeduction: 0, fixedCoversNight: true, ...DEDUCT_DEFAULTS,
 };
 
 type Seg = [number, number];
@@ -195,8 +198,8 @@ export function roundMoney(x: number, currency: string): number {
   return Math.round(x * f) / f;
 }
 
-/** Travel expense of one day: the sum of its visits. */
-export const travelOf = (d: Pick<DayLike, "visits">): number => (d.visits ?? []).reduce((a, v) => a + v.expense, 0);
+/** Travel expense of one day: the regular commute plus the sum of its visits. */
+export const travelOf = (d: Pick<DayLike, "visits" | "commute">): number => (d.commute ?? 0) + (d.visits ?? []).reduce((a, v) => a + v.expense, 0);
 
 export interface Summary {
   month: string;
@@ -218,6 +221,8 @@ export interface Summary {
   travelToDate: number; // travel expenses through the same point
   travelPrev: number;
   travelMonth: number; // every day entered in the month
+  commuteToDate: number; // regular commute through the same point
+  commuteDays: number; // days with a commute through the same point
   visitDays: number; // days with at least one visit, through the same point
   places: { place: string; visits: number; expense: number }[]; // through the same point, most visited first
 }
@@ -281,6 +286,8 @@ export function summarize(args: {
     travelToDate: counted.reduce((a, d) => a + travelOf(d), 0),
     travelPrev: prevDays.filter((d) => d.date <= prevUpTo).reduce((a, d) => a + travelOf(d), 0),
     travelMonth: days.reduce((a, d) => a + travelOf(d), 0),
+    commuteToDate: counted.reduce((a, d) => a + (d.commute ?? 0), 0),
+    commuteDays: counted.filter((d) => (d.commute ?? 0) > 0).length,
     visitDays: counted.filter((d) => (d.visits ?? []).length > 0).length,
     places: placeTotals(counted),
   };

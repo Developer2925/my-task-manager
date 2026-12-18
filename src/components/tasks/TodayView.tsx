@@ -6,14 +6,15 @@ import { Icon } from "@/components/ui/Icon";
 import { toast } from "@/components/ui/Toast";
 import { api, refresh, useEvents, useMe, useTasks, useWork } from "@/lib/client/api";
 import { cn, nowHM, todayIn } from "@/lib/client/util";
-import { fmtHM, monthOf } from "@/lib/dates";
+import { addDays } from "date-fns";
+import { fmtHM, monthOf, parseYmd, ymd } from "@/lib/dates";
 import { workedMin } from "@/lib/hours";
 import { useMedia } from "@/lib/client/useMedia";
 import { parseQuick } from "@/lib/quickadd";
 import { TaskDialog } from "./TaskDialog";
 import { useCompleter } from "./Completion";
 import { reasonLabel } from "@/lib/completion";
-import type { Status, TaskView } from "@/lib/types";
+import type { EventView, Status, TaskView } from "@/lib/types";
 
 const NEXT: Record<Status, Status> = { todo: "doing", doing: "done", blocked: "doing", done: "todo" };
 const short = (d: string) => new Date(`${d}T00:00`).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
@@ -40,12 +41,24 @@ function Row({ t, today, onOpen, onDone }: { t: TaskView; today: string; onOpen:
   );
 }
 
+function EventLine({ e, me, day }: { e: EventView; me: ReturnType<typeof useMe>["data"]; day?: string }) {
+  const a = me?.accounts.find((x) => x.id === e.accountId);
+  return (
+    <div className="flex items-center gap-3">
+      <span className="mono w-14 shrink-0 text-xs text-text-2">{day ?? (e.allDay ? "All day" : e.start.slice(11, 16))}</span>
+      <span className="size-2 shrink-0 rounded-full" style={{ background: e.colorId ? `var(--ev-${e.colorId})` : `var(--acc-${a?.color ?? 1})` }} />
+      <span className="min-w-0 flex-1 truncate text-sm">{e.title}</span>
+      {day && !e.allDay && <span className="mono shrink-0 text-xs text-text-3">{e.start.slice(11, 16)}</span>}
+    </div>
+  );
+}
+
 export function TodayView() {
   const { data: me } = useMe();
   const tz = me?.settings.timeZone;
   const today = todayIn(tz);
   const { data: t } = useTasks();
-  const { data: ev } = useEvents(today, today, !!me);
+  const { data: ev } = useEvents(today, ymd(addDays(parseYmd(today), 7)), !!me);
   const { data: w } = useWork(monthOf(today));
   const { node: completer, complete } = useCompleter();
   const [edit, setEdit] = useState<TaskView | null>(null);
@@ -64,6 +77,28 @@ export function TodayView() {
   const now = nowHM(tz);
   const worked = day?.start ? workedMin({ ...day, end: day.end ?? (now > day.start ? now : day.start) }) : 0;
   const left = Math.max(0, target - worked);
+  const evs = ev?.events ?? [];
+  const todayEvents = evs.filter((e) => e.start.slice(0, 10) <= today);
+  const nextEvents = evs.filter((e) => e.start.slice(0, 10) > today).slice(0, 5);
+  // This week, Monday-first or Sunday-first as set. Months other than the loaded two show as empty (they are future days).
+  const weekStart = me?.settings.weekStart ?? 1;
+  const first = addDays(parseYmd(today), -((parseYmd(today).getDay() - weekStart + 7) % 7));
+  const byDate = new Map([...(w?.prevDays ?? []), ...(w?.days ?? [])].map((d) => [d.date, d]));
+  const week = Array.from({ length: 7 }, (_, i) => {
+    const date = ymd(addDays(first, i));
+    const d = byDate.get(date);
+    const min = d?.start ? workedMin({ ...d, end: d.end ?? (date === today ? (now > d.start ? now : d.start) : d.start) }) : 0;
+    return { date, min, dow: parseYmd(date).toLocaleDateString("en-GB", { weekday: "narrow" }), office: !!d?.atOffice };
+  });
+  const weekMin = week.reduce((a, d) => a + d.min, 0);
+  const weekMax = Math.max(target, ...week.map((d) => d.min));
+  const openToday = due.length;
+  const stats = [
+    { label: "Due today", value: String(openToday), sub: doneToday.length ? `${doneToday.length} done today` : "nothing done yet", tone: "" },
+    { label: "Overdue", value: String(late.length), sub: late.length ? "past their date" : "all caught up", tone: late.length ? "text-accent-text" : "" },
+    { label: "Worked today", value: fmtHM(worked), sub: day?.start ? `of ${fmtHM(target)}, since ${day.start}` : "not clocked in", tone: "" },
+    { label: "This week", value: fmtHM(weekMin), sub: `${week.filter((d) => d.min > 0).length} days worked`, tone: "" },
+  ];
 
   async function clock() {
     const starting = !day?.start;
@@ -101,8 +136,11 @@ export function TodayView() {
       </header>
       <form onSubmit={add} className="flex h-11 items-center gap-3 rounded-card border border-edge bg-surface pr-3 pl-4">
         <Icon name="plus" size={16} className="shrink-0 text-text-2" />
-        <input aria-label="Quick add" value={quick} onChange={(e) => setQuick(e.target.value)} placeholder={wide ? "Add a task: Call clinic tomorrow 15:00 #work !high" : "Add a task"} className="min-w-0 flex-1 bg-transparent text-sm text-text outline-none placeholder:text-text-3" />
+        <input aria-label="Quick add" value={quick} onChange={(e) => setQuick(e.target.value)} placeholder={wide ? "Add a task: Call clinic tomorrow 15:00 #work !high" : "Add a task"} className="min-w-0 flex-1 bg-transparent text-sm text-text outline-none! placeholder:text-text-3" />
       </form>
+      <dl className="grid grid-cols-2 overflow-hidden rounded-card bg-surface shadow-1 lg:grid-cols-4">
+        {stats.map((x, i) => <div key={x.label} className={cn("flex flex-col gap-1 p-4", i % 2 === 1 && "border-l border-hairline lg:border-l", i > 1 && "border-t border-hairline lg:border-t-0", i > 0 && "lg:border-l lg:border-hairline")}><dt className="text-xs leading-4 text-text-2">{x.label}</dt><dd className={cn("mono text-[30px] leading-9 font-semibold", x.tone)}>{x.value}</dd><dd className="text-xs leading-4 text-text-2">{x.sub}</dd></div>)}
+      </dl>
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_380px]">
         <div className="overflow-hidden rounded-card bg-surface pb-2 shadow-1">
           {group("Overdue", late, "text-accent-text")}
@@ -119,11 +157,28 @@ export function TodayView() {
             <p className="text-xs leading-4 text-text-2">{left > 0 ? `${fmtHM(left)} to reach the ${fmtHM(target)} target` : "Target reached"}</p>
             <div className="flex gap-2"><Button variant="primary" onClick={clock}>{!day?.start ? "Clock in" : !day.end ? "Clock out" : "Update end"}</Button><Link href="/work" className="press inline-flex h-9 items-center rounded-control border border-edge bg-surface px-4 text-sm font-medium hover:bg-hover">Edit day</Link></div>
           </section>
-          <section className="flex flex-col gap-3 rounded-card bg-surface p-4 shadow-1" aria-label="Schedule today">
+          <section className="flex flex-col gap-3 rounded-card bg-surface p-4 shadow-1" aria-label="This week">
+            <div className="flex items-center justify-between"><h2 className="text-sm font-medium">This week</h2><p className="mono text-xs text-text-2">{fmtHM(weekMin)}</p></div>
+            <div className="flex h-28 items-stretch gap-2">
+              {week.map((d) => (
+                <div key={d.date} className="group/bar flex min-w-0 flex-1 flex-col items-center gap-1" aria-label={`${short(d.date)}, ${fmtHM(d.min)}${d.office ? ", at office" : ""}`}>
+                  {/* Hours show on every bar on small screens, on hover from md up. */}
+                  <span className="mono text-xs leading-4 text-text-2 md:opacity-0 md:transition-opacity md:group-hover/bar:opacity-100" aria-hidden>{d.min ? fmtHM(d.min) : ""}</span>
+                  <div className="flex min-h-0 w-full flex-1 items-end"><div className={cn("w-full rounded-control", d.date === today ? "bg-accent" : d.min ? "bg-ink" : "bg-hover")} style={{ height: `${Math.max(d.min ? 6 : 4, (d.min / weekMax) * 100)}%` }} /></div>
+                  <span className={cn("text-xs leading-4", d.date === today ? "font-medium text-text" : "text-text-3")}>{d.dow}</span>
+                </div>
+              ))}
+            </div>
+          </section>
+          <section className="flex flex-col gap-3 rounded-card bg-surface p-4 shadow-1" aria-label="Schedule">
             <h2 className="text-sm font-medium">Schedule today</h2>
-            {ev?.events.length ? ev.events.map((e) => { const a = me?.accounts.find((x) => x.id === e.accountId); return (
-              <div key={e.id} className="flex items-center gap-3"><span className="mono w-10 shrink-0 text-xs text-text-2">{e.allDay ? "All day" : e.start.slice(11, 16)}</span><span className="size-2 shrink-0 rounded-full" style={{ background: e.colorId ? `var(--ev-${e.colorId})` : `var(--acc-${a?.color ?? 1})` }} /><span className="min-w-0 flex-1 truncate text-sm">{e.title}</span></div>
-            ); }) : <p className="text-sm text-text-3">No events today.</p>}
+            {todayEvents.length ? todayEvents.map((e) => <EventLine key={e.id} e={e} me={me} />) : <p className="text-sm text-text-3">No events today.</p>}
+            {nextEvents.length > 0 && (
+              <>
+                <h3 className="pt-1 text-xs leading-4 font-medium text-text-2">Coming up</h3>
+                {nextEvents.map((e) => <EventLine key={e.id} e={e} me={me} day={short(e.start.slice(0, 10))} />)}
+              </>
+            )}
           </section>
         </aside>
       </div>

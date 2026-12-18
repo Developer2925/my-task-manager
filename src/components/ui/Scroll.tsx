@@ -54,7 +54,7 @@ export function Scroll({ children, className, innerClass, startAt, hideBar }: { 
 
   return (
     <div className={cn("group relative min-h-0", className)} onPointerEnter={wake} onPointerMove={wake}>
-      <div ref={box} onScroll={() => { measure(); wake(); }} tabIndex={0} className={cn("no-native-scroll h-full max-h-[inherit] overflow-y-auto overscroll-contain", innerClass)}>{children}</div>
+      <div ref={box} onScroll={() => { measure(); wake(); }} tabIndex={0} className={cn("no-native-scroll h-full max-h-[inherit] overflow-y-auto", innerClass)}>{children}</div>
       {thumb.show && !hideBar && (
         <div aria-hidden className="pointer-events-none absolute inset-y-1 right-0.5 w-2.5">
           <div

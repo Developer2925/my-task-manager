@@ -103,7 +103,7 @@ export function TasksView({ startArchived = false }: { startArchived?: boolean }
   const by = (s: Status) => tasks.filter((t) => t.status === s);
 
   return (
-    <div className="mx-auto flex max-w-[1400px] flex-col gap-4">
+    <div className={cn("mx-auto flex max-w-[1400px] flex-col gap-4", !archived && "md:h-[calc(100dvh-72px)]")}>
       <header className="page-head flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl leading-[30px] font-semibold">{archived ? "Archive" : "Tasks"}</h1>
         <div className="flex items-center gap-2">
@@ -113,13 +113,13 @@ export function TasksView({ startArchived = false }: { startArchived?: boolean }
             <kbd className="mono rounded-control bg-hover px-2 py-1 text-xs leading-4 text-text-2">⌘K</kbd>
           </div>
           <IconButton label="Search and filter" aria-expanded={tools} className="md:hidden" onClick={() => setTools((v) => !v)}><Icon name="search" /></IconButton>
-          {archived ? <Link href="/tasks" className={cn(pick, "inline-flex items-center")}>Back to tasks</Link> : <Button variant="primary" className="max-md:hidden" onClick={() => openTask(null)}>New task</Button>}
+          {archived ? <Link href="/tasks" className={cn(pick, "inline-flex items-center")}>Back to tasks</Link> : <Button variant="primary" onClick={() => openTask(null)}>New task</Button>}
         </div>
       </header>
       {!archived && (
         <form onSubmit={add} className="flex h-11 items-center gap-3 rounded-card border border-edge bg-surface pr-3 pl-4">
           <Icon name="plus" size={16} className="shrink-0 text-text-2" />
-          <input aria-label="Quick add" placeholder={wide ? "Add a task: Call clinic tomorrow 15:00 #work !high" : "Add a task"} value={quick} onChange={(e) => setQuick(e.target.value)} className="min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-text-3" />
+          <input aria-label="Quick add" placeholder={wide ? "Add a task: Call clinic tomorrow 15:00 #work !high" : "Add a task"} value={quick} onChange={(e) => setQuick(e.target.value)} className="min-w-0 flex-1 bg-transparent text-sm outline-none! placeholder:text-text-3" />
           <kbd className="mono hidden rounded-control bg-hover px-2 py-1 text-xs leading-4 text-text-2 md:block">Enter</kbd>
         </form>
       )}
@@ -137,7 +137,7 @@ export function TasksView({ startArchived = false }: { startArchived?: boolean }
               <Dropdown<"manual" | "due"> variant="pill" label="Sort" value={sort} onChange={setSort} options={[{ value: "manual", label: "Sort: manual" }, { value: "due", label: "Sort: due date" }]} />
             </div>
           </div>
-          <div className="grid gap-4 md:-mx-3 md:-mt-2 md:flex md:overflow-x-auto md:px-3 md:pt-2 md:pb-2">
+          <div className="grid gap-4 md:-mx-3 md:-mt-2 md:flex md:min-h-0 md:flex-1 md:overflow-x-auto md:px-3 md:pt-2 md:pb-2">
             {COLS.map((s) => (
               <section
                 key={s}
@@ -152,7 +152,7 @@ export function TasksView({ startArchived = false }: { startArchived?: boolean }
                   <span className="mono text-xs font-normal text-text-3">{by(s).length}</span>
                   <button type="button" onClick={() => openTask(null, s)} aria-label={`Add task to ${STATUS_LABEL[s]}`} className="press ml-auto flex size-6 items-center justify-center rounded-control text-text-2 hover:bg-hover"><Icon name="plus" size={16} /></button>
                 </h2>
-                <Scroll hideBar className="-mx-3 -mt-2 md:max-h-[calc(100dvh-16rem)]" innerClass="flex flex-col gap-2 px-3 pt-2 pb-5">
+                <Scroll hideBar className="-mx-3 -mt-2 md:flex-1" innerClass="flex flex-col gap-2 px-3 pt-2 pb-5">
                   <AnimatePresence initial={false}>{by(s).map((t) => <TaskCard key={t._id} t={t} today={today} onOpen={() => openTask(t)} onDone={complete} dragging={drag === t._id} onDragStart={() => setTimeout(() => setDrag(t._id), 0)} onDragEnd={() => { setDrag(null); setOver(null); }} />)}</AnimatePresence>
                   {!isLoading && by(s).length === 0 && <p className="rounded-card bg-hover px-3 py-6 text-center text-sm text-text-3">{s === "todo" ? "Nothing to do. Add a task above." : s === "done" ? "Finished tasks land here." : "Empty"}</p>}
                 </Scroll>
@@ -161,7 +161,6 @@ export function TasksView({ startArchived = false }: { startArchived?: boolean }
           </div>
         </>
       )}
-      {!archived && <Button variant="primary" className="fixed inset-x-4 bottom-[calc(108px+env(safe-area-inset-bottom))] z-20 h-12 shadow-2 md:hidden" onClick={() => openTask(null)}>New task</Button>}
       <TaskDialog task={edit} open={open} onClose={() => setOpen(false)} preset={newIn ? { status: newIn } : undefined} />
       {completer}
     </div>

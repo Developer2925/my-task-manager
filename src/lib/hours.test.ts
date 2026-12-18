@@ -159,3 +159,19 @@ describe("travel", () => {
     expect(s.places[0]).toEqual({ place: "Head office", visits: 2, expense: 1280 });
   });
 });
+
+describe("commute", () => {
+  const v = (place: string, expense: number) => ({ place, expense });
+  it("adds the commute to the visits of a day", () => expect(travelOf({ commute: 420, visits: [v("Clinic B", 380)] })).toBe(800));
+  it("commute alone is the day's travel", () => expect(travelOf({ commute: 420 })).toBe(420));
+  it("summary splits commute from place visits and counts commute days", () => {
+    const days = [
+      { date: "2026-12-10", ...d("full", "09:00", "18:00"), atOffice: true, commute: 420, visits: [v("Clinic B", 380)] },
+      { date: "2026-12-11", ...d("full", "09:00", "18:00"), atOffice: true, commute: 420 },
+      { date: "2026-12-12", ...d("full", "09:00", "18:00"), commute: 0 },
+    ];
+    const s = summarize({ month: "2026-12", days, prevDays: [{ date: "2026-11-05", ...d("full", "09:00", "18:00"), commute: 420 }], today: "2026-12-18", targetDailyMin: 480 });
+    expect([s.commuteToDate, s.commuteDays, s.travelToDate, s.travelPrev, s.travelMonth]).toEqual([840, 2, 1220, 420, 1220]);
+    expect(s.places).toEqual([{ place: "Clinic B", visits: 1, expense: 380 }]);
+  });
+});

@@ -21,7 +21,7 @@ const dismiss = (id: number) => {
 export function Toaster() {
   const list = useSyncExternalStore((cb) => (subs.add(cb), () => subs.delete(cb)), () => items, () => items);
   return (
-    <div aria-live="polite" className="pointer-events-none fixed inset-x-0 bottom-[calc(7rem+env(safe-area-inset-bottom))] z-50 flex flex-col items-center gap-2 md:bottom-6">
+    <div aria-live="polite" className="pointer-events-none fixed inset-x-0 bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-50 flex flex-col items-center gap-2 md:bottom-6">
       <AnimatePresence>
         {list.map((t) => (
           <motion.div key={t.id} layout initial={{ y: 12, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0.14 } }} className="pointer-events-auto flex items-center gap-4 rounded-control bg-ink px-4 py-2 text-sm text-on-ink shadow-3">

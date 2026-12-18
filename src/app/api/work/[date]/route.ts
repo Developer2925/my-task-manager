@@ -15,6 +15,7 @@ export const PUT = route<P>(async (req, { uid, params }) => {
   const doc = {
     kind: b.kind,
     atOffice: worked ? b.atOffice || b.visits.length > 0 : false,
+    commute: worked && (b.atOffice || b.visits.length > 0) ? b.commute : 0,
     visits: worked ? b.visits : [],
     // leave days default to official; a half day may carry a leave on its other half; the rest carry none
     leaveType: b.kind === "leave" ? (b.leaveType ?? "official") : b.kind === "half" ? (b.leaveType ?? null) : null,

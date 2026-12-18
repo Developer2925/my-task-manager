@@ -1,6 +1,6 @@
 "use client";
 import useSWR, { mutate, type SWRConfiguration } from "swr";
-import type { EventView, Me, TaskView, WorkDayView } from "../types";
+import type { EventView, ExpenseView, Me, TaskView, WorkDayView } from "../types";
 
 export class ApiError extends Error {
   constructor(
@@ -31,6 +31,7 @@ const opts: SWRConfiguration = { revalidateOnFocus: true, dedupingInterval: 2000
 
 export const useMe = () => useSWR<Me>("/api/me", fetcher, opts);
 export const useTasks = (q = "") => useSWR<{ tasks: TaskView[] }>(`/api/tasks${q}`, fetcher, opts);
+export const useExpenses = (month: string) => useSWR<{ expenses: ExpenseView[] }>(`/api/expenses?month=${month}`, fetcher, opts);
 export const useWork = (month: string) => useSWR<{ days: WorkDayView[]; prevDays: WorkDayView[] }>(`/api/work?month=${month}`, fetcher, opts);
 export const useEvents = (from: string, to: string, on = true) =>
   useSWR<{ events: EventView[]; errors: { accountId: string; calendarId: string; message: string }[] }>(on ? `/api/events?from=${from}&to=${to}` : null, fetcher, opts);

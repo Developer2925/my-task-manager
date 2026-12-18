@@ -2,6 +2,7 @@ import { z } from "zod";
 import { DATE_RE, MONTH_RE, TIME_RE } from "./dates";
 import { EVENT_COLOR_IDS } from "./palette";
 import { REASON_IDS } from "./completion";
+import { CATEGORY_IDS, EXPENSE_STATUS_IDS } from "./expenses";
 
 const date = z.string().regex(DATE_RE);
 const time = z.string().regex(TIME_RE);
@@ -46,6 +47,7 @@ export const taskPatch = z.strictObject(taskShape).partial();
 export const workPut = z.strictObject({
   kind: z.enum(KINDS),
   atOffice: z.boolean().default(false),
+  commute: z.number().min(0).max(100_000).default(0),
   visits: z.array(z.strictObject({ id: z.string().min(1).max(40), place: z.string().trim().min(1).max(100), expense: z.number().min(0).max(1_000_000) })).max(10).default([]),
   // official = paid leave, unofficial = unpaid. kind "leave": whole day. kind "half": the other half.
   leaveType: z.enum(["official", "unofficial"]).nullish(),
@@ -60,6 +62,29 @@ export const monthQ = z.string().regex(MONTH_RE);
 export const dateQ = date;
 
 const block = z.strictObject({ start: time.optional(), end: time.optional(), breakStart: time.optional(), breakEnd: time.optional() });
+export const payPatch = z
+  .strictObject({
+    currency: z.string().regex(/^[A-Z]{3}$/),
+    fixedSalary: money,
+    fixedAllowance: money,
+    fixedOvertime: money,
+    fixedOvertimeHours: z.number().min(0).max(300),
+    overtime: money,
+    night: money,
+    nightStart: time,
+    nightEnd: time,
+    unpaidDeduction: money,
+    fixedCoversNight: z.boolean(),
+    // Estimated payroll deductions (rates are percentages of pay).
+    healthRate: z.number().min(0).max(30),
+    pensionRate: z.number().min(0).max(30),
+    employmentRate: z.number().min(0).max(10),
+    residentTax: money,
+    dependents: z.number().int().min(0).max(10),
+    insuredBase: money,
+  })
+  .partial();
+
 export const mePatch = z
   .strictObject({
     name: z.string().trim().max(80),
@@ -80,21 +105,8 @@ export const mePatch = z
         theme: z.enum(["light", "dark", "system"]),
         fullDay: block,
         halfDay: block,
-        pay: z
-          .strictObject({
-            currency: z.string().regex(/^[A-Z]{3}$/),
-            fixedSalary: money,
-            fixedAllowance: money,
-            fixedOvertime: money,
-            fixedOvertimeHours: z.number().min(0).max(300),
-            overtime: money,
-            night: money,
-            nightStart: time,
-            nightEnd: time,
-            unpaidDeduction: money,
-            fixedCoversNight: z.boolean(),
-          })
-          .partial(),
+        pay: payPatch,
+        commuteFare: z.number().min(0).max(50_000),
         places: z.array(z.strictObject({ id: z.string().min(1).max(40), name: z.string().trim().min(1).max(100), expense: z.number().min(0).max(1_000_000) })).max(30),
       })
       .partial(),
@@ -121,3 +133,14 @@ export const eventBody = z.strictObject({
   colorId: z.enum(EVENT_COLOR_IDS).nullable().optional(),
 });
 export const eventPatch = eventBody.omit({ accountId: true, calendarId: true }).partial();
+
+const expenseShape = {
+  date,
+  title: z.string().trim().min(1).max(120),
+  amount: z.number().finite().min(0).max(10_000_000),
+  category: z.enum(CATEGORY_IDS),
+  status: z.enum(EXPENSE_STATUS_IDS),
+  note: z.string().max(300).default(""),
+};
+export const expenseBody = z.strictObject(expenseShape);
+export const expensePatch = z.strictObject(expenseShape).partial();

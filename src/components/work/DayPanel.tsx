@@ -38,6 +38,8 @@ function DayForm({ me, date, day, onDone, stamp, onSaved }: { me: Me; date: stri
   const [office, setOffice] = useState(day?.atOffice ?? false);
   const [t, setT] = useState(day ? { start: T(day.start), end: T(day.end), bs: T(day.breakStart), be: T(day.breakEnd) } : { start: T(blk?.start), end: T(blk?.end), bs: T(blk?.breakStart), be: T(blk?.breakEnd) });
   const [visits, setVisits] = useState(day?.visits ?? []);
+  const [commute, setCommute] = useState(day?.commute ?? 0);
+  const fare2 = (s.commuteFare ?? 210) * 2;
   const [note, setNote] = useState(day?.note ?? "");
   const [err, setErr] = useState("");
   const [taskOpen, setTaskOpen] = useState(false);
@@ -61,13 +63,17 @@ function DayForm({ me, date, day, onDone, stamp, onSaved }: { me: Me; date: stri
   );
   const preset = useMemo(() => ({ due: date, workDate: date }), [date]);
   const places = s.places ?? [];
-  const travel = travelOf({ visits });
+  const atOffice = office || visits.length > 0;
+  const travel = travelOf({ commute: worked && atOffice ? commute : 0, visits });
+  // Going to the office puts the usual round-trip fare on the day, unless one is already set.
+  const goOffice = (on: boolean) => { setOffice(on); if (on && !commute) setCommute(fare2); };
+  const addVisit = (place: string, expense: number) => { setVisits([...visits, { id: uid(), place, expense }]); if (!atOffice) goOffice(true); };
 
   async function save() {
     if (worked && ((t.start && !t.end) || (!t.start && t.end))) return setErr("Set both start and end, or leave both empty.");
     if ((t.bs && !t.be) || (!t.bs && t.be)) return setErr("Set both break start and break end.");
     const body = {
-      kind, atOffice: worked ? office || visits.length > 0 : false,
+      kind, atOffice: worked ? atOffice : false, commute: worked && atOffice ? commute : 0,
       visits: worked ? visits.filter((v) => v.place.trim()) : [],
       leaveType: kind === "leave" ? leave : kind === "half" && other !== "none" ? other : null,
       start: worked && t.start ? t.start : null, end: worked && t.end ? t.end : null,
@@ -116,7 +122,8 @@ function DayForm({ me, date, day, onDone, stamp, onSaved }: { me: Me; date: stri
       )}
       {worked && (
         <>
-          <div className="flex items-center justify-between"><span className="flex items-center gap-2 text-sm"><Icon name="office" />Went to the office</span><Toggle checked={office || visits.length > 0} onChange={setOffice} label="Went to the office" /></div>
+          <div className="flex items-center justify-between"><span className="flex items-center gap-2 text-sm"><Icon name="office" />Went to the office</span><Toggle checked={atOffice} onChange={goOffice} label="Went to the office" /></div>
+          {atOffice && <Field label={`Commute, round trip (${cur})`}>{(id) => <Input id={id} type="number" min={0} step="any" value={commute || ""} onChange={(e) => setCommute(Math.max(0, Number(e.target.value) || 0))} />}</Field>}
           <div className="grid grid-cols-2 gap-3">
             <Field label="Start">{(id) => <TimePicker id={id} value={t.start} onChange={(v) => setT({ ...t, start: v })} />}</Field>
             <Field label="End">{(id) => <TimePicker id={id} value={t.end} onChange={(v) => setT({ ...t, end: v })} />}</Field>
@@ -132,7 +139,7 @@ function DayForm({ me, date, day, onDone, stamp, onSaved }: { me: Me; date: stri
       {kind === "leave" && <p className="text-xs text-text-3">Leave hours are set from your daily target ({fmtHM(target)}). You do not type them.</p>}
       {worked && (
         <section className="flex flex-col gap-3 border-t border-hairline pt-4" aria-label="Places visited">
-          <div className="flex items-center justify-between"><h3 className="text-sm font-medium">Places visited today</h3><Button onClick={() => setVisits([...visits, { id: uid(), place: "", expense: 0 }])}>Add place</Button></div>
+          <div className="flex items-center justify-between"><h3 className="text-sm font-medium">Other offices visited today</h3><Button onClick={() => addVisit("", 0)}>Add place</Button></div>
           {visits.map((v, i) => (
             <div key={v.id} className="grid grid-cols-[1fr_6rem_auto] items-end gap-2">
               <Field label="Place">{(id) => <Input id={id} value={v.place} maxLength={100} onChange={(e) => setVisits(visits.map((x, j) => (j === i ? { ...x, place: e.target.value } : x)))} />}</Field>
@@ -142,10 +149,10 @@ function DayForm({ me, date, day, onDone, stamp, onSaved }: { me: Me; date: stri
           ))}
           {places.length > 0 && (
             <div className="flex flex-wrap items-center gap-2 text-xs text-text-3">Saved
-              {places.map((p) => <button key={p.id} type="button" onClick={() => setVisits([...visits, { id: uid(), place: p.name, expense: p.expense }])} className="press rounded-full bg-hover px-3 py-1.5 text-text">{p.name}</button>)}
+              {places.map((p) => <button key={p.id} type="button" onClick={() => addVisit(p.name, p.expense)} className="press rounded-full bg-hover px-3 py-1.5 text-text">{p.name}</button>)}
             </div>
           )}
-          {visits.length > 0 && <p className="flex items-center justify-between text-xs text-text-3"><span>Travel today, {visits.length} {visits.length === 1 ? "visit" : "visits"}</span><span className="mono text-sm text-text">{money(roundMoney(travel, cur), cur)}</span></p>}
+          {travel > 0 && <p className="flex items-center justify-between text-xs text-text-3"><span>Travel today{commute > 0 && atOffice ? `, commute${visits.length ? ` and ${visits.length} ${visits.length === 1 ? "visit" : "visits"}` : ""}` : `, ${visits.length} ${visits.length === 1 ? "visit" : "visits"}`}</span><span className="mono text-sm text-text">{money(roundMoney(travel, cur), cur)}</span></p>}
         </section>
       )}
       <Field label="Note">{(id) => <Textarea id={id} value={note} maxLength={500} onChange={(e) => setNote(e.target.value)} className="min-h-14" />}</Field>

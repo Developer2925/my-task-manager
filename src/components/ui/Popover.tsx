@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { cn } from "@/lib/client/util";
 
@@ -8,7 +8,8 @@ export type Pos = { top?: number; bottom?: number; left?: number; right?: number
 // Where a panel goes relative to an anchor rect: below it, or above when there is more room there.
 export function placeAround(r: DOMRect, cap: number, width: number): Pos | null {
   if (r.bottom < 0 || r.top > innerHeight) return null;
-  const below = innerHeight - r.bottom, above = r.top;
+  // On phones the tab bar (64px) sits over the bottom edge, so room below the anchor ends above it.
+  const below = innerHeight - (innerWidth < 768 ? 72 : 0) - r.bottom, above = r.top;
   const up = below < Math.min(cap, 260) && above > below;
   const alignRight = r.left + width > innerWidth && r.right > width;
   return {
@@ -51,6 +52,16 @@ export function usePopover<E extends HTMLElement = HTMLButtonElement>(cap = 320,
 }
 
 export function Panel({ pop, pos, className, children, ...rest }: { pop: React.RefObject<HTMLDivElement | null>; pos: Pos } & React.HTMLAttributes<HTMLDivElement>) {
+  // The width is only known once rendered: slide the panel back inside the screen if it would run past an edge.
+  useLayoutEffect(() => {
+    const el = pop.current;
+    if (!el) return;
+    const r = el.getBoundingClientRect();
+    let dx = 0;
+    if (r.right > innerWidth - 8) dx = innerWidth - 8 - r.right;
+    if (r.left + dx < 8) dx = 8 - r.left;
+    if (dx) { el.style.setProperty("left", `${r.left + dx}px`); el.style.setProperty("right", "auto"); }
+  }, [pos, pop]);
   return createPortal(
     <div
       {...rest}

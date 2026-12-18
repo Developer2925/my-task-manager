@@ -34,9 +34,18 @@ const userSchema = mk(
         nightEnd: { type: String, default: "05:00" },
         unpaidDeduction: { type: Number, default: 0 },
         fixedCoversNight: { type: Boolean, default: true },
+        // Estimated payroll deductions: employee share of insurance (% of pay), resident tax per month.
+        healthRate: { type: Number, default: 5 },
+        pensionRate: { type: Number, default: 9.15 },
+        employmentRate: { type: Number, default: 0.5 },
+        residentTax: { type: Number, default: 0 },
+        dependents: { type: Number, default: 0 },
+        insuredBase: { type: Number, default: 0 }, // standard monthly remuneration, 0 = follow pay
       },
       // Saved places with a usual one-way-or-return travel expense, to add to a day in one tap.
       places: { type: [mk({ id: String, name: String, expense: Number }, { _id: false })], default: [] },
+      // One-way fare to the regular office; a day on the office gets twice this as its commute.
+      commuteFare: { type: Number, default: 210 },
     },
   },
   { timestamps: true },
@@ -123,6 +132,8 @@ const workDaySchema = mk(
     leaveType: { type: String, enum: ["official", "unofficial", null], default: null },
     // Every office or place visited that day, with its travel expense.
     visits: { type: [mk({ id: String, place: String, expense: Number }, { _id: false })], default: [] },
+    // Round-trip fare of the regular commute to the usual office. 0 on days not at the office.
+    commute: { type: Number, default: 0 },
     start: String,
     end: String,
     breakStart: String,
@@ -132,6 +143,21 @@ const workDaySchema = mk(
   { timestamps: true },
 );
 workDaySchema.index({ userId: 1, date: 1 }, { unique: true });
+
+// Out-of-pocket expenses the company pays back. Amounts are in the user's pay currency (JPY by default).
+const expenseSchema = mk(
+  {
+    userId: { type: oid, required: true, index: true },
+    date: { type: String, required: true },
+    title: { type: String, required: true, maxlength: 120 },
+    amount: { type: Number, required: true, min: 0 },
+    category: { type: String, enum: ["transport", "meals", "supplies", "lodging", "other"], default: "other" },
+    status: { type: String, enum: ["claim", "submitted", "reimbursed"], default: "claim" },
+    note: { type: String, default: "", maxlength: 300 },
+  },
+  { timestamps: true },
+);
+expenseSchema.index({ userId: 1, date: 1 });
 
 type Block = { start?: string; end?: string; breakStart?: string; breakEnd?: string };
 export interface IUser {
@@ -148,6 +174,7 @@ export interface IUser {
     pay: {
       currency: string; fixedSalary: number; fixedAllowance: number; fixedOvertime: number; fixedOvertimeHours: number; overtime: number;
       night: number; nightStart: string; nightEnd: string; unpaidDeduction: number; fixedCoversNight: boolean;
+      healthRate: number; pensionRate: number; employmentRate: number; residentTax: number; dependents: number; insuredBase: number;
     };
     places: { id: string; name: string; expense: number }[];
   };
@@ -207,6 +234,16 @@ export interface ITask {
   doneAt?: Date | null;
   archivedAt?: Date | null;
 }
+export interface IExpense {
+  _id: Types.ObjectId;
+  userId: Types.ObjectId;
+  date: string;
+  title: string;
+  amount: number;
+  category: "transport" | "meals" | "supplies" | "lodging" | "other";
+  status: "claim" | "submitted" | "reimbursed";
+  note: string;
+}
 export interface IWorkDay {
   _id: Types.ObjectId;
   userId: Types.ObjectId;
@@ -215,6 +252,7 @@ export interface IWorkDay {
   atOffice: boolean;
   leaveType?: "official" | "unofficial" | null;
   visits: { id: string; place: string; expense: number }[];
+  commute: number;
   start?: string | null;
   end?: string | null;
   breakStart?: string | null;
@@ -228,3 +266,4 @@ export const User = get<IUser>("User", userSchema);
 export const Account = get<IAccount>("Account", accountSchema);
 export const Task = get<ITask>("Task", taskSchema);
 export const WorkDay = get<IWorkDay>("WorkDay", workDaySchema);
+export const Expense = get<IExpense>("Expense", expenseSchema);
