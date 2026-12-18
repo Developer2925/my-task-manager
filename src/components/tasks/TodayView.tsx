@@ -129,7 +129,7 @@ export function TodayView() {
   const empty = !late.length && !due.length && !doneToday.length && !upcoming.length;
 
   return (
-    <div className="mx-auto flex max-w-[1400px] flex-col gap-4">
+    <div className="mx-auto flex max-w-[1400px] flex-col gap-4 lg:h-[calc(100dvh-72px)]">
       <header className="page-head flex items-center justify-between gap-4">
         <div className="flex flex-wrap items-end gap-x-4"><h1 className="text-2xl leading-[30px] font-semibold">Today</h1><p className="text-sm text-text-2">{label}</p></div>
         <Button variant="primary" onClick={() => openTask(null)}>New task</Button>
@@ -141,7 +141,8 @@ export function TodayView() {
       <dl className="grid grid-cols-2 overflow-hidden rounded-card bg-surface shadow-1 lg:grid-cols-4">
         {stats.map((x, i) => <div key={x.label} className={cn("flex flex-col gap-1 p-4", i % 2 === 1 && "border-l border-hairline lg:border-l", i > 1 && "border-t border-hairline lg:border-t-0", i > 0 && "lg:border-l lg:border-hairline")}><dt className="text-xs leading-4 text-text-2">{x.label}</dt><dd className={cn("mono text-[30px] leading-9 font-semibold", x.tone)}>{x.value}</dd><dd className="text-xs leading-4 text-text-2">{x.sub}</dd></div>)}
       </dl>
-      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_380px]">
+      <div className="grid items-start gap-4 lg:min-h-0 lg:flex-1 lg:grid-cols-[minmax(0,1fr)_380px] lg:grid-rows-[minmax(0,1fr)] lg:items-stretch">
+        <div className="no-native-scroll -m-2 min-w-0 p-2 lg:h-full lg:overflow-y-auto">
         <div className="overflow-hidden rounded-card bg-surface pb-2 shadow-1">
           {group("Overdue", late, "text-accent-text")}
           {group("Due today", due)}
@@ -149,7 +150,8 @@ export function TodayView() {
           {group("Upcoming", upcoming)}
           {empty && <div className="px-4 py-10 text-center"><p className="font-medium">Nothing due today</p><p className="mt-1 text-sm text-text-2">Add a task above, or look at the <Link href="/tasks" className="underline">full board</Link>.</p></div>}
         </div>
-        <aside className="flex flex-col gap-4">
+        </div>
+        <aside className="no-native-scroll -m-2 flex min-w-0 flex-col gap-4 p-2 lg:h-full lg:overflow-y-auto lg:[&>*]:shrink-0">
           <section className="flex flex-col gap-3 rounded-card bg-surface p-4 shadow-1" aria-label="Work today">
             <div className="flex items-center justify-between"><h2 className="text-sm font-medium">Work today</h2><p className="text-xs text-text-2">{day ? `${day.kind === "half" ? "Half day" : day.kind === "leave" ? "Leave" : "Full day"}${day.atOffice ? ", at office" : ""}` : "Not started"}</p></div>
             <div className="flex items-end gap-2"><p className="mono text-[30px] leading-9 font-semibold">{fmtHM(worked)}</p><p className="text-xs leading-4 text-text-2">{day?.start ? `${day.end ? "worked" : "worked, since"} ${day.start}` : "worked"}</p></div>
