@@ -81,6 +81,11 @@ function MacBook({ children }: { children: React.ReactNode }) {
   );
 }
 
+/** The laptop on its own, scaled to its container. For screens without the scroll tilt. */
+export function Laptop({ children }: { children: React.ReactNode }) {
+  return <Fit w={1240} h={741}><MacBook>{children}</MacBook></Fit>;
+}
+
 /**
  * Device around the demo. md and up: the Figma MacBook, scaled to fit, its lid opening as it scrolls into view.
  * Below md: an iPhone with a fixed-height screen that scrolls inside, so the demo keeps its real size.
