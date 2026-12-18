@@ -172,16 +172,6 @@ input, textarea { caret-color: var(--accent); }
 }
 @media (prefers-reduced-transparency: reduce) { .glass { background: var(--surface) !important; backdrop-filter: none !important; } }
 
-
-/* Login preview: show the screenshot that matches the theme */
-.pv-dark { display: none; }
-:root[data-theme="dark"] .pv-light { display: none; }
-:root[data-theme="dark"] .pv-dark { display: block; }
-@media (prefers-color-scheme: dark) {
-  :root[data-theme="system"] .pv-light { display: none; }
-  :root[data-theme="system"] .pv-dark { display: block; }
-}
-
 /* Event and task colours: Google's eleven event colours, retuned for the theme */
 :root {
   --ev-1: hsl(230 45% 32%); --ev-1t: hsl(230 60% 91%);

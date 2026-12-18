@@ -1,7 +1,6 @@
 "use client";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import Image from "next/image";
 import { motion } from "motion/react";
 import { Logo } from "@/components/ui/Logo";
 import { Icon } from "@/components/ui/Icon";
@@ -10,7 +9,7 @@ import { ClickFX } from "@/components/fx/ClickFX";
 import { api } from "@/lib/client/api";
 import { GoogleG as G } from "@/components/landing/GoogleG";
 import { Demo } from "@/components/landing/Demo";
-import { Laptop } from "@/components/landing/fx";
+import { DeviceFrame, Laptop } from "@/components/landing/fx";
 
 
 
@@ -34,17 +33,11 @@ export function LoginView({ googleOn, devLogin, error }: { googleOn: boolean; de
   return (
     <main className="grid min-h-dvh xl:grid-cols-[520px_minmax(0,1fr)]">
       <ClickFX />
-      <section className="flex min-h-dvh flex-col justify-between px-6 pt-16 pb-10 sm:px-16 xl:px-16 xl:py-16">
+      <section className="flex flex-col gap-12 px-6 pt-8 pb-10 sm:px-16 xl:min-h-dvh xl:justify-between xl:gap-0 xl:px-16 xl:py-16">
         <Logo size={32} />
         <motion.div className="max-w-md" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.24, ease: [0.23, 1, 0.32, 1] }}>
           <h1 className="text-[30px] leading-[1.12] font-semibold tracking-[-0.02em] xl:text-[36px]">Your tasks, calendars and work hours in one place</h1>
           <p className="mt-4 text-text-2">Sign in with Google. You can connect more Gmail accounts once you are in.</p>
-          <div className="relative mt-6 h-52 overflow-hidden rounded-t-dialog bg-hover xl:hidden" aria-hidden>
-            <div className="absolute top-6 left-1/2 w-44 -translate-x-1/2 overflow-hidden rounded-t-card bg-surface shadow-3">
-              <Image src="/preview-mobile-light.jpg" alt="" width={692} height={1498} priority className="pv-light block h-auto w-full" />
-              <Image src="/preview-mobile-dark.jpg" alt="" priority width={692} height={1498} className="pv-dark h-auto w-full" />
-            </div>
-          </div>
           <div className="mt-6 flex flex-col gap-3">
             {googleOn && (
               <a
@@ -72,6 +65,9 @@ export function LoginView({ googleOn, devLogin, error }: { googleOn: boolean; de
         </motion.div>
         <p className="hidden text-xs text-text-3 xl:block">Google sign-in only. No password to remember.</p>
       </section>
+      <div className="px-5 pb-16 sm:px-10 xl:hidden">
+        <DeviceFrame><Demo /></DeviceFrame>
+      </div>
       <aside className="hidden p-4 xl:block">
         <div className="flex h-full items-center px-2">
           <div className="w-full">
