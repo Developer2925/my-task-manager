@@ -2,6 +2,7 @@
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/Button";
+import { Dialog } from "@/components/ui/Dialog";
 import { TimePicker } from "@/components/ui/TimePicker";
 import { Dropdown } from "@/components/ui/Dropdown";
 import { Field, Input, Toggle } from "@/components/ui/Field";
@@ -41,8 +42,30 @@ function applyTheme(t: Theme) {
   setTimeout(() => root.classList.remove("theme-fade"), 220);
 }
 
-export function SettingsView() {
+function SignOut() {
   const router = useRouter();
+  const [open, setOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const go = async () => {
+    setBusy(true);
+    try { await api("/api/auth/logout", "POST"); router.replace("/login"); router.refresh(); }
+    catch { setBusy(false); toast("Could not sign out. Try again."); }
+  };
+  return (
+    <div>
+      <Button onClick={() => setOpen(true)}><Icon name="logout" />Sign out</Button>
+      <Dialog open={open} onClose={() => !busy && setOpen(false)} title="Sign out?">
+        <p className="text-sm text-text-2">You will need to sign in with Google again to get back in.</p>
+        <div className="mt-5 flex justify-end gap-2">
+          <Button variant="ghost" onClick={() => setOpen(false)} disabled={busy}>Cancel</Button>
+          <Button variant="primary" onClick={go} disabled={busy}>{busy ? "Signing out" : "Sign out"}</Button>
+        </div>
+      </Dialog>
+    </div>
+  );
+}
+
+export function SettingsView() {
   const { data: me } = useMe();
   const [err] = useState(() => { if (typeof window === "undefined") return ""; const e = new URLSearchParams(window.location.search).get("error"); return e ? (ERR[e] ?? ERR.oauth) : ""; });
   if (!me) return <p className="text-sm text-text-3">Loading settings</p>;
@@ -63,7 +86,7 @@ export function SettingsView() {
           <Card title="Your data">
             {([["tasks", "Tasks", false], ["work", "Work, this month", true]] as const).map(([k, l, mo]) => <div key={k} className="flex flex-wrap items-center justify-between gap-2"><span className="text-sm">{l}</span><span className="flex gap-2">{exp(k, "csv", mo)}{exp(k, "json", mo)}</span></div>)}
           </Card>
-          <Card title="Session"><div><Button onClick={async () => { await api("/api/auth/logout", "POST"); router.replace("/login"); router.refresh(); }}><Icon name="logout" />Sign out</Button></div></Card>
+          <Card title="Session"><SignOut /></Card>
         </div>
       </div>
     </div>
