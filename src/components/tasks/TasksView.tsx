@@ -109,7 +109,7 @@ export function TasksView({ startArchived = false }: { startArchived?: boolean }
         <div className="flex items-center gap-2">
           <div className="relative hidden h-9 w-[220px] items-center gap-2 rounded-control border border-edge bg-surface px-3 md:flex">
             <Icon name="search" size={16} className="shrink-0 text-text-2" />
-            <input ref={search} aria-label="Search tasks" placeholder="Search" value={q} onChange={(e) => setQ(e.target.value)} className="min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-text-3" />
+            <input ref={search} aria-label="Search tasks" placeholder="Search" value={q} onChange={(e) => setQ(e.target.value)} className="min-w-0 flex-1 bg-transparent text-sm outline-none! placeholder:text-text-3" />
             <kbd className="mono rounded-control bg-hover px-2 py-1 text-xs leading-4 text-text-2">⌘K</kbd>
           </div>
           <IconButton label="Search and filter" aria-expanded={tools} className="md:hidden" onClick={() => setTools((v) => !v)}><Icon name="search" /></IconButton>
@@ -129,7 +129,7 @@ export function TasksView({ startArchived = false }: { startArchived?: boolean }
         <>
           <Segmented<Status> label="Status" className="md:hidden" value={col} onChange={setCol} options={COLS.map((s) => ({ value: s, label: `${STATUS_LABEL[s]} ${by(s).length}` }))} />
           <div className={cn("flex-wrap items-center justify-between gap-3 md:flex", tools ? "flex flex-col items-stretch" : "hidden")}>
-            <input aria-label="Search tasks" placeholder="Search" value={q} onChange={(e) => setQ(e.target.value)} className="h-11 rounded-control border border-edge bg-surface px-3 text-sm md:hidden" />
+            <input aria-label="Search tasks" placeholder="Search" value={q} onChange={(e) => setQ(e.target.value)} className="h-11 rounded-control border border-edge bg-surface px-3 text-sm outline-none! focus:border-text-3 md:hidden" />
             <Segmented<Filter> label="Due" value={filter} onChange={setFilter} className="w-full sm:w-auto" options={[{ value: "all", label: "All" }, { value: "today", label: "Today" }, { value: "week", label: "This week" }, { value: "late", label: lateCount ? `Overdue · ${lateCount}` : "Overdue" }]} />
             <div className="flex flex-wrap gap-2">
               <Dropdown variant="pill" label="Label" value={label} onChange={setLabel} options={[{ value: "all", label: "All labels" }, ...labels.map((l) => ({ value: l, label: l }))]} />
