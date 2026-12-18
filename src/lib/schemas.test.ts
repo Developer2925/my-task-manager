@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { eventBody, taskPatch } from "./schemas";
+import { eventBody, mePatch, taskPatch } from "./schemas";
 import { chipStyle } from "./palette";
 
 const ev = { accountId: "a".repeat(24), calendarId: "primary", title: "Clinic", allDay: false, start: "2026-12-18T09:00", end: "2026-12-18T10:00" };
@@ -19,5 +19,16 @@ describe("colours", () => {
     expect(chipStyle(null, 2).color).toBe("var(--acc-2)");
     expect(chipStyle("99", 2).color).toBe("var(--acc-2)");
     expect(chipStyle("9", 2).color).toBe("var(--ev-9)");
+  });
+});
+
+describe("settings time zone", () => {
+  const tz = (v: string) => mePatch.safeParse({ settings: { timeZone: v } }).success;
+  it("accepts an IANA zone and empty (= follow the device)", () => {
+    expect(tz("Asia/Tokyo")).toBe(true);
+    expect(tz("")).toBe(true);
+  });
+  it("rejects unknown zones", () => {
+    expect(tz("Mars/Base")).toBe(false);
   });
 });

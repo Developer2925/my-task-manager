@@ -65,6 +65,7 @@ export const mePatch = z
         targetDailyMin: z.number().int().min(30).max(1440),
         weekStart: z.union([z.literal(0), z.literal(1)]),
         timeZone: z.string().max(64).refine((z) => {
+          if (z === "") return true; // follow the device
           try {
             Intl.DateTimeFormat(undefined, { timeZone: z });
             return true;

@@ -1,12 +1,13 @@
 "use client";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/Button";
-import { Field, Input, Select, Toggle } from "@/components/ui/Field";
+import { Dropdown } from "@/components/ui/Dropdown";
+import { Field, Input, Toggle } from "@/components/ui/Field";
 import { Icon } from "@/components/ui/Icon";
 import { toast } from "@/components/ui/Toast";
 import { api, refresh, useMe } from "@/lib/client/api";
-import { cn, uid } from "@/lib/client/util";
+import { cn, deviceTz, uid } from "@/lib/client/util";
 import { NO_PAY, type PayCfg } from "@/lib/hours";
 import type { AccountView, Block, Me, Theme } from "@/lib/types";
 
@@ -148,15 +149,16 @@ function WorkDefaults({ me }: { me: Me }) {
   const [tz, setTz] = useState(s.timeZone);
   const [full, setFull] = useState<Block>(s.fullDay ?? {});
   const [half, setHalf] = useState<Block>(s.halfDay ?? {});
+  const zones = useMemo(() => { const all = typeof Intl.supportedValuesOf === "function" ? Intl.supportedValuesOf("timeZone") : []; return all.includes(tz) || !tz ? all : [tz, ...all]; }, [tz]);
   const clean = (b: Block) => Object.fromEntries(Object.entries(b).filter(([, v]) => v));
   return (
     <Card title="Work sheet defaults">
       <div className="grid grid-cols-2 gap-3">
         <Field label="Target per day, hours">{(id) => <Input id={id} type="number" min={0.5} max={24} step={0.25} value={target} onChange={(e) => setTarget(e.target.value)} />}</Field>
-        <Field label="Week starts">{(id) => <Select id={id} value={week} onChange={(e) => setWeek(e.target.value as "0" | "1")}><option value="1">Monday</option><option value="0">Sunday</option></Select>}</Field>
+        <Field label="Week starts">{(id) => <Dropdown<"0" | "1"> id={id} value={week} onChange={setWeek} options={[{ value: "1", label: "Monday" }, { value: "0", label: "Sunday" }]} />}</Field>
         <BlockFields title="Full day" b={full} set={setFull} />
         <BlockFields title="Half day" b={half} set={setHalf} breaks={false} />
-        <Field label="Time zone" className="col-span-2">{(id) => <Input id={id} value={tz} onChange={(e) => setTz(e.target.value)} />}</Field>
+        <Field label="Time zone" hint="Used for today, clock in and out, and events you create." className="col-span-2">{(id) => <Dropdown id={id} value={tz} onChange={setTz} options={[{ value: "", label: `Automatic (${deviceTz()})` }, ...zones.map((z) => ({ value: z, label: z.replace(/_/g, " ") }))]} />}</Field>
       </div>
       <div><Button variant="primary" onClick={() => patchMe({ settings: { targetDailyMin: Math.round(Number(target) * 60), weekStart: Number(week), timeZone: tz, fullDay: clean(full), halfDay: clean(half) } }, "Work defaults saved")}>Save defaults</Button></div>
     </Card>

@@ -2,7 +2,7 @@
 import { useId } from "react";
 import { cn } from "@/lib/client/util";
 
-const control = "h-9 w-full rounded-control border border-edge bg-surface px-3 text-sm text-text placeholder:text-text-3 pointer-coarse:h-11 disabled:opacity-45";
+export const control = "h-9 w-full rounded-control border border-edge bg-surface px-3 text-sm text-text placeholder:text-text-3 pointer-coarse:h-11 disabled:opacity-45";
 
 export function Field({ label, hint, error, children, className }: { label: string; hint?: string; error?: string; children: (id: string) => React.ReactNode; className?: string }) {
   const id = useId();
@@ -16,7 +16,6 @@ export function Field({ label, hint, error, children, className }: { label: stri
 }
 
 export const Input = ({ className, ...p }: React.InputHTMLAttributes<HTMLInputElement>) => <input {...p} className={cn(control, p.type === "time" || p.type === "number" ? "mono" : "", className)} />;
-export const Select = ({ className, ...p }: React.SelectHTMLAttributes<HTMLSelectElement>) => <select {...p} className={cn(control, "pr-8", className)} />;
 export const Textarea = ({ className, ...p }: React.TextareaHTMLAttributes<HTMLTextAreaElement>) => <textarea {...p} className={cn(control, "h-auto min-h-20 py-2", className)} />;
 
 export function Toggle({ checked, onChange, label }: { checked: boolean; onChange: (v: boolean) => void; label: string }) {

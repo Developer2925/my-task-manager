@@ -2,11 +2,13 @@
 import { useState } from "react";
 import { Dialog } from "@/components/ui/Dialog";
 import { Button } from "@/components/ui/Button";
-import { Field, Input, Select, Textarea, Toggle } from "@/components/ui/Field";
+import { Dropdown } from "@/components/ui/Dropdown";
+import { Field, Input, Textarea, Toggle } from "@/components/ui/Field";
 import { Icon } from "@/components/ui/Icon";
 import { toast } from "@/components/ui/Toast";
 import { ColorPicker } from "@/components/ui/ColorPicker";
 import { api, refresh, useMe } from "@/lib/client/api";
+import { zoneOf } from "@/lib/client/util";
 import type { EventView, Me } from "@/lib/types";
 
 const writable = (r: string) => r === "owner" || r === "writer";
@@ -58,7 +60,7 @@ function EventForm({ me, event, preset, onClose }: { me: Me; event: EventView | 
     if (f.eDate < f.sDate || (!f.allDay && f.eDate === f.sDate && f.eTime <= f.sTime)) return setErr("The event must end after it starts.");
     const time = f.allDay
       ? { allDay: true, start: f.sDate, end: addDays(f.eDate, 1) }
-      : { allDay: false, start: `${f.sDate}T${f.sTime}`, end: `${f.eDate}T${f.eTime}`, timeZone: me?.settings.timeZone };
+      : { allDay: false, start: `${f.sDate}T${f.sTime}`, end: `${f.eDate}T${f.eTime}`, timeZone: zoneOf(me?.settings.timeZone) };
     const common = { colorId: f.colorId, title: f.title.trim(), location: f.location, description: f.description, ...time };
     setBusy(true);
     try {
@@ -90,15 +92,13 @@ function EventForm({ me, event, preset, onClose }: { me: Me; event: EventView | 
         <Field label="Title">{(id) => <Input id={id} value={f.title} onChange={(e) => set("title", e.target.value)} maxLength={300} />}</Field>
         <div className="grid grid-cols-2 gap-3">
           <Field label="Account" hint={event ? "Fixed once created" : undefined}>{(id) => (
-            <Select id={id} value={f.accountId} disabled={!!event} onChange={(e) => { const a = me.accounts.find((x) => x.id === e.target.value); setF((x) => ({ ...x, accountId: e.target.value, calendarId: a?.calendars.find((c) => c.primary && writable(c.accessRole))?.calId ?? "" })); }}>
-              {me.accounts.map((a) => <option key={a.id} value={a.id}>{a.email}{a.id === me.primaryAccountId ? " (primary)" : ""}</option>)}
-            </Select>)}</Field>
+            <Dropdown id={id} value={f.accountId} disabled={!!event} onChange={(v) => { const a = me.accounts.find((x) => x.id === v); setF((x) => ({ ...x, accountId: v, calendarId: a?.calendars.find((c) => c.primary && writable(c.accessRole))?.calId ?? "" })); }} options={me.accounts.map((a) => ({ value: a.id, label: `${a.email}${a.id === me.primaryAccountId ? " (primary)" : ""}` }))} />)}</Field>
           <Field label="Calendar">{(id) => (
-            <Select id={id} value={f.calendarId} disabled={!!event} onChange={(e) => set("calendarId", e.target.value)}>
-              {event && !cals.some((c) => c.calId === f.calendarId) && <option value={f.calendarId}>{f.calendarId}</option>}
-              {!event && <option value="" disabled>Choose</option>}
-              {cals.map((c) => <option key={c.calId} value={c.calId}>{c.summary}</option>)}
-            </Select>)}</Field>
+            <Dropdown id={id} value={f.calendarId} disabled={!!event} onChange={(v) => set("calendarId", v)} options={[
+              ...(event && !cals.some((c) => c.calId === f.calendarId) ? [{ value: f.calendarId, label: f.calendarId }] : []),
+              ...(!event && !f.calendarId ? [{ value: "", label: "Choose" }] : []),
+              ...cals.map((c) => ({ value: c.calId, label: c.summary })),
+            ]} />)}</Field>
         </div>
         <div className="flex items-center gap-2"><Toggle checked={f.allDay} onChange={(v) => set("allDay", v)} label="All day" /><span className="text-sm">All day</span></div>
         <div className="grid grid-cols-2 gap-3">

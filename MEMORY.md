@@ -115,6 +115,10 @@ Scope read: OAuth start/callback (state cookie, add vs login), session JWT, CSRF
 - SEC-2 (Low, fixed): no CSP or HSTS. Added `frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'` and HSTS. Full script CSP not added (needs nonces, Next inline scripts). Test: same file.
 - SEC-3 (Fixed, not a security issue): client `api()` sent `{}` without a JSON content-type on bodyless POSTs, so the CSRF guard returned 415 for dev login. Now always sends the header on non-GET.
 - Checked, no finding: state compared constant-time, cleared on use; add flow binds to session user; account-in-use blocked; every Task/WorkDay/Account query scoped by userId; event routes check account ownership and calendar membership and write access; CSV formula guard; month regex before `$regex`; strict zod bodies; refresh tokens sealed.
+### 2026-12-18 — inline audit, time-zone setting and custom Dropdown (diff-scoped, no agents)
+Scope read: `mePatch.settings.timeZone` (now accepts `""` = follow device), model default, `zoneOf` use in task/event dialogs, new `ui/Dropdown.tsx` and its call sites.
+- No finding. Time zone still checked against `Intl` before save, `strictObject` unchanged, `""` stored as-is and resolved client-side. Dropdown renders labels as text (no HTML sink), adds no API surface. Test: `schemas.test.ts` (accepts `Asia/Tokyo` and `""`, rejects `Mars/Base`).
+- Not covered: existing dev user still stores "UTC" until they pick Automatic once.
 - `npm audit --omit=dev`: 0 vulnerabilities.
 - Open (Medium, accepted for now): no rate limiting on API or OAuth start.
 - Open (Low): sessions are stateless 30-day JWTs, so logout does not revoke a stolen cookie.

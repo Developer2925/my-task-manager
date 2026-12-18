@@ -27,3 +27,8 @@ export const money = (x: number, currency: string): string => {
     return `${currency} ${x}`;
   }
 };
+
+/** The device's time zone, e.g. "Asia/Tokyo". */
+export const deviceTz = (): string => Intl.DateTimeFormat().resolvedOptions().timeZone;
+/** The zone to use for a user setting: their pick, or the device's when empty. */
+export const zoneOf = (tz?: string | null): string => tz || deviceTz();

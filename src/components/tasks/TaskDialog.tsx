@@ -2,13 +2,14 @@
 import { useState } from "react";
 import { Dialog } from "@/components/ui/Dialog";
 import { Button } from "@/components/ui/Button";
-import { Field, Input, Select, Textarea, Toggle } from "@/components/ui/Field";
+import { Dropdown } from "@/components/ui/Dropdown";
+import { Field, Input, Textarea, Toggle } from "@/components/ui/Field";
 import { Icon } from "@/components/ui/Icon";
 import { Segmented } from "@/components/ui/Segmented";
 import { ColorPicker } from "@/components/ui/ColorPicker";
 import { toast } from "@/components/ui/Toast";
 import { api, refresh, useMe } from "@/lib/client/api";
-import { todayIn, uid } from "@/lib/client/util";
+import { todayIn, uid, zoneOf } from "@/lib/client/util";
 import type { Me, Priority, Repeat, Status, TaskView } from "@/lib/types";
 
 export const STATUS_LABEL: Record<Status, string> = { todo: "To do", doing: "Doing", blocked: "Blocked", done: "Done" };
@@ -81,7 +82,7 @@ function TaskForm({ me, task, onClose, preset }: { me: Me; task: TaskView | null
       schedule: d.sched
         ? d.allDay
           ? { accountId: d.accountId, calendarId: d.calendarId, allDay: true, start: d.sDate, end: addDays(d.eDate, 1) }
-          : { accountId: d.accountId, calendarId: d.calendarId, allDay: false, start: `${d.sDate}T${d.sTime}`, end: `${d.eDate}T${d.eTime}`, timeZone: me?.settings.timeZone }
+          : { accountId: d.accountId, calendarId: d.calendarId, allDay: false, start: `${d.sDate}T${d.sTime}`, end: `${d.eDate}T${d.eTime}`, timeZone: zoneOf(me?.settings.timeZone) }
         : null,
     };
     setBusy(true);
@@ -110,12 +111,12 @@ function TaskForm({ me, task, onClose, preset }: { me: Me; task: TaskView | null
         <Field label="Title" error={err && !d.title.trim() ? err : undefined}>{(id) => <Input id={id} value={d.title} onChange={(e) => set("title", e.target.value)} maxLength={300} />}</Field>
         <Segmented label="Status" value={d.status} onChange={(v) => set("status", v)} options={(Object.keys(STATUS_LABEL) as Status[]).map((s) => ({ value: s, label: STATUS_LABEL[s] }))} />
         <div className="grid grid-cols-2 gap-3">
-          <Field label="Priority">{(id) => <Select id={id} value={d.priority} onChange={(e) => set("priority", e.target.value as Priority)}><option value="low">Low</option><option value="normal">Normal</option><option value="high">High</option></Select>}</Field>
-          <Field label="Repeat">{(id) => <Select id={id} value={d.repeat} onChange={(e) => set("repeat", e.target.value as Repeat)}><option value="none">Does not repeat</option><option value="daily">Daily</option><option value="weekdays">Weekdays</option><option value="weekly">Weekly</option><option value="monthly">Monthly</option></Select>}</Field>
+          <Field label="Priority">{(id) => <Dropdown<Priority> id={id} value={d.priority} onChange={(v) => set("priority", v)} options={[{ value: "low", label: "Low" }, { value: "normal", label: "Normal" }, { value: "high", label: "High" }]} />}</Field>
+          <Field label="Repeat">{(id) => <Dropdown<Repeat> id={id} value={d.repeat} onChange={(v) => set("repeat", v)} options={[{ value: "none", label: "Does not repeat" }, { value: "daily", label: "Daily" }, { value: "weekdays", label: "Weekdays" }, { value: "weekly", label: "Weekly" }, { value: "monthly", label: "Monthly" }]} />}</Field>
           <Field label="Due date">{(id) => <Input id={id} type="date" value={d.due} onChange={(e) => set("due", e.target.value)} />}</Field>
           <Field label="Due time">{(id) => <Input id={id} type="time" value={d.dueTime} disabled={!d.due} onChange={(e) => set("dueTime", e.target.value)} />}</Field>
           <Field label="Labels" hint="Comma separated">{(id) => <Input id={id} value={d.labels} onChange={(e) => set("labels", e.target.value)} />}</Field>
-          <Field label="Reminder">{(id) => <Select id={id} value={d.remindMin} onChange={(e) => set("remindMin", e.target.value)}><option value="">None</option><option value="0">At the time</option><option value="10">10 minutes before</option><option value="60">1 hour before</option><option value="1440">1 day before</option></Select>}</Field>
+          <Field label="Reminder">{(id) => <Dropdown id={id} value={d.remindMin} onChange={(v) => set("remindMin", v)} options={[{ value: "", label: "None" }, { value: "0", label: "At the time" }, { value: "10", label: "10 minutes before" }, { value: "60", label: "1 hour before" }, { value: "1440", label: "1 day before" }]} />}</Field>
         </div>
         <div className="flex flex-col gap-1.5"><p className="text-xs font-medium text-text-2">Colour</p><ColorPicker label="Task colour" value={d.color} onChange={(v) => set("color", v)} defaultColor={acct?.color ?? 1} /><p className="text-xs text-text-3">Shown on the board and on Google Calendar. Without one, the account colour is used.</p></div>
         <Field label="Notes">{(id) => <Textarea id={id} value={d.notes} onChange={(e) => set("notes", e.target.value)} maxLength={5000} />}</Field>
@@ -134,8 +135,8 @@ function TaskForm({ me, task, onClose, preset }: { me: Me; task: TaskView | null
           <div className="flex items-center justify-between"><span className="text-sm font-medium">Show on a Google calendar</span><Toggle checked={d.sched} onChange={(v) => set("sched", v)} label="Show on a Google calendar" /></div>
           {d.sched && (
             <div className="grid grid-cols-2 gap-3">
-              <Field label="Account">{(id) => <Select id={id} value={d.accountId} onChange={(e) => { const a = me.accounts.find((x) => x.id === e.target.value); setD({ ...d, accountId: e.target.value, calendarId: a?.calendars.find((c) => c.primary && writable(c.accessRole))?.calId ?? "" }); }}>{me.accounts.map((a) => <option key={a.id} value={a.id}>{a.email}{a.id === me.primaryAccountId ? " (primary)" : ""}</option>)}</Select>}</Field>
-              <Field label="Calendar">{(id) => <Select id={id} value={d.calendarId} onChange={(e) => set("calendarId", e.target.value)}><option value="" disabled>Choose</option>{cals.map((c) => <option key={c.calId} value={c.calId}>{c.summary}</option>)}</Select>}</Field>
+              <Field label="Account">{(id) => <Dropdown id={id} value={d.accountId} onChange={(v) => { const a = me.accounts.find((x) => x.id === v); setD({ ...d, accountId: v, calendarId: a?.calendars.find((c) => c.primary && writable(c.accessRole))?.calId ?? "" }); }} options={me.accounts.map((a) => ({ value: a.id, label: `${a.email}${a.id === me.primaryAccountId ? " (primary)" : ""}` }))} />}</Field>
+              <Field label="Calendar">{(id) => <Dropdown id={id} value={d.calendarId} onChange={(v) => set("calendarId", v)} options={[...(d.calendarId ? [] : [{ value: "", label: "Choose" }]), ...cals.map((c) => ({ value: c.calId, label: c.summary }))]} />}</Field>
               <Field label="Starts">{(id) => <Input id={id} type="date" value={d.sDate} onChange={(e) => setD({ ...d, sDate: e.target.value, eDate: d.eDate < e.target.value ? e.target.value : d.eDate })} />}</Field>
               <Field label="Ends">{(id) => <Input id={id} type="date" value={d.eDate} min={d.sDate} onChange={(e) => set("eDate", e.target.value)} />}</Field>
               <div className="flex items-end gap-2 pb-1.5"><Toggle checked={d.allDay} onChange={(v) => set("allDay", v)} label="All day" /><span className="text-sm">All day</span></div>

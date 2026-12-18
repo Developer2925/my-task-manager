@@ -16,7 +16,7 @@ const userSchema = mk(
     settings: {
       targetDailyMin: { type: Number, default: 480 },
       weekStart: { type: Number, default: 1 }, // 0 Sun, 1 Mon
-      timeZone: { type: String, default: "UTC" },
+      timeZone: { type: String, default: "" }, // "" = follow the device
       theme: { type: String, enum: ["light", "dark", "system"], default: "system" },
       fullDay: { type: timeBlock, default: () => ({ start: "09:00", end: "18:00", breakStart: "12:00", breakEnd: "13:00" }) },
       halfDay: { type: timeBlock, default: () => ({ start: "09:00", end: "13:00" }) },

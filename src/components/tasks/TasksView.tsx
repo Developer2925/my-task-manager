@@ -11,6 +11,7 @@ import { api, refresh, useMe, useTasks } from "@/lib/client/api";
 import { cn, todayIn } from "@/lib/client/util";
 import { useMedia } from "@/lib/client/useMedia";
 import { parseQuick } from "@/lib/quickadd";
+import { Dropdown } from "@/components/ui/Dropdown";
 import { TaskCard } from "./TaskCard";
 import { TaskDialog, STATUS_LABEL } from "./TaskDialog";
 import type { Priority, Status, TaskView } from "@/lib/types";
@@ -20,7 +21,7 @@ type Filter = "all" | "today" | "week" | "late";
 
 const BADGE: Record<Status, string> = { todo: "bg-hover text-text-2", doing: "bg-doing-t text-doing", blocked: "bg-blocked-t text-blocked", done: "bg-done-t text-done" };
 const ICON = { todo: "st-todo", doing: "st-doing", blocked: "st-blocked", done: "st-done" } as const;
-const pick = "press h-9 appearance-none rounded-control border border-edge bg-surface px-4 text-sm font-medium text-text hover:bg-hover pointer-coarse:h-11";
+const pick = "press h-9 rounded-control border border-edge bg-surface px-4 text-sm font-medium text-text hover:bg-hover pointer-coarse:h-11";
 
 export function TasksView({ startArchived = false }: { startArchived?: boolean }) {
   const { data: me } = useMe();
@@ -112,9 +113,9 @@ export function TasksView({ startArchived = false }: { startArchived?: boolean }
             <input aria-label="Search tasks" placeholder="Search" value={q} onChange={(e) => setQ(e.target.value)} className="h-11 rounded-control border border-edge bg-surface px-3 text-sm md:hidden" />
             <Segmented<Filter> label="Due" value={filter} onChange={setFilter} className="w-full sm:w-auto" options={[{ value: "all", label: "All" }, { value: "today", label: "Today" }, { value: "week", label: "This week" }, { value: "late", label: lateCount ? `Overdue · ${lateCount}` : "Overdue" }]} />
             <div className="flex flex-wrap gap-2">
-              <select aria-label="Label" value={label} onChange={(e) => setLabel(e.target.value)} className={pick}><option value="all">All labels</option>{labels.map((l) => <option key={l} value={l}>{l}</option>)}</select>
-              <select aria-label="Priority" value={prio} onChange={(e) => setPrio(e.target.value as "any" | Priority)} className={pick}><option value="any">Any priority</option><option value="high">High</option><option value="normal">Normal</option><option value="low">Low</option></select>
-              <select aria-label="Sort" value={sort} onChange={(e) => setSort(e.target.value as "manual" | "due")} className={pick}><option value="manual">Sort: manual</option><option value="due">Sort: due date</option></select>
+              <Dropdown variant="pill" label="Label" value={label} onChange={setLabel} options={[{ value: "all", label: "All labels" }, ...labels.map((l) => ({ value: l, label: l }))]} />
+              <Dropdown<"any" | Priority> variant="pill" label="Priority" value={prio} onChange={setPrio} options={[{ value: "any", label: "Any priority" }, { value: "high", label: "High" }, { value: "normal", label: "Normal" }, { value: "low", label: "Low" }]} />
+              <Dropdown<"manual" | "due"> variant="pill" label="Sort" value={sort} onChange={setSort} options={[{ value: "manual", label: "Sort: manual" }, { value: "due", label: "Sort: due date" }]} />
             </div>
           </div>
           <div className="grid gap-4 md:grid-cols-4">
