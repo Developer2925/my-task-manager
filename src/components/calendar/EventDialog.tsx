@@ -2,21 +2,18 @@
 import { useState } from "react";
 import { Dialog } from "@/components/ui/Dialog";
 import { Button } from "@/components/ui/Button";
+import { DatePicker } from "@/components/ui/DatePicker";
+import { TimePicker } from "@/components/ui/TimePicker";
 import { Dropdown } from "@/components/ui/Dropdown";
 import { Field, Input, Textarea, Toggle } from "@/components/ui/Field";
 import { Icon } from "@/components/ui/Icon";
 import { toast } from "@/components/ui/Toast";
 import { ColorPicker } from "@/components/ui/ColorPicker";
 import { api, refresh, useMe } from "@/lib/client/api";
-import { zoneOf } from "@/lib/client/util";
+import { addDays, endAfterStartDate, endAfterStartTime, zoneOf } from "@/lib/client/util";
 import type { EventView, Me } from "@/lib/types";
 
 const writable = (r: string) => r === "owner" || r === "writer";
-const addDays = (d: string, n: number) => {
-  const [y, m, dd] = d.split("-").map(Number);
-  const x = new Date(y, m - 1, dd + n);
-  return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, "0")}-${String(x.getDate()).padStart(2, "0")}`;
-};
 
 export interface EventPreset { date: string; endDate?: string; allDay?: boolean; start?: string; end?: string }
 
@@ -102,10 +99,10 @@ function EventForm({ me, event, preset, onClose }: { me: Me; event: EventView | 
         </div>
         <div className="flex items-center gap-2"><Toggle checked={f.allDay} onChange={(v) => set("allDay", v)} label="All day" /><span className="text-sm">All day</span></div>
         <div className="grid grid-cols-2 gap-3">
-          <Field label="Starts">{(id) => <Input id={id} type="date" value={f.sDate} onChange={(e) => setF((x) => ({ ...x, sDate: e.target.value, eDate: x.eDate < e.target.value ? e.target.value : x.eDate }))} />}</Field>
-          {!f.allDay ? <Field label="Start time">{(id) => <Input id={id} type="time" value={f.sTime} onChange={(e) => set("sTime", e.target.value)} />}</Field> : <span />}
-          <Field label="Ends">{(id) => <Input id={id} type="date" value={f.eDate} min={f.sDate} onChange={(e) => set("eDate", e.target.value)} />}</Field>
-          {!f.allDay ? <Field label="End time">{(id) => <Input id={id} type="time" value={f.eTime} onChange={(e) => set("eTime", e.target.value)} />}</Field> : <span />}
+          <Field label="Starts">{(id) => <DatePicker id={id} value={f.sDate} onChange={(v) => setF((x) => { const e = endAfterStartDate(x.sDate, x.eDate, v); return { ...x, sDate: v, eDate: e < v ? v : e }; })} />}</Field>
+          {!f.allDay ? <Field label="Start time">{(id) => <TimePicker id={id} value={f.sTime} onChange={(v) => setF((x) => ({ ...x, sTime: v, eTime: endAfterStartTime(x.sTime, x.eTime, v, x.sDate === x.eDate) }))} />}</Field> : <span />}
+          <Field label="Ends">{(id) => <DatePicker id={id} value={f.eDate} min={f.sDate} onChange={(v) => set("eDate", v)} />}</Field>
+          {!f.allDay ? <Field label="End time">{(id) => <TimePicker id={id} value={f.eTime} onChange={(v) => set("eTime", v)} />}</Field> : <span />}
         </div>
         <div className="flex flex-col gap-1.5"><p className="text-xs font-medium text-text-2">Colour</p><ColorPicker label="Event colour" value={f.colorId} onChange={(v) => set("colorId", v)} defaultColor={acct?.color ?? 1} /><p className="text-xs text-text-3">Saved to Google Calendar. Without one, the account colour is used.</p></div>
         <Field label="Location">{(id) => <Input id={id} value={f.location} onChange={(e) => set("location", e.target.value)} maxLength={300} />}</Field>

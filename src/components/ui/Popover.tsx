@@ -1,0 +1,59 @@
+"use client";
+import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { cn } from "@/lib/client/util";
+
+export type Pos = { top?: number; bottom?: number; left?: number; right?: number; minWidth: number; maxH: number };
+
+// Anchored popover state: opens below (or above) the anchor, follows scroll/resize, closes on outside press.
+export function usePopover<E extends HTMLElement = HTMLButtonElement>(cap = 320, width = 240) {
+  const anchor = useRef<E>(null);
+  const pop = useRef<HTMLDivElement>(null);
+  const [pos, setPos] = useState<Pos | null>(null);
+  const open = pos !== null;
+
+  const measure = (): Pos | null => {
+    const el = anchor.current;
+    if (!el) return null;
+    const r = el.getBoundingClientRect();
+    if (r.bottom < 0 || r.top > innerHeight) return null;
+    const below = innerHeight - r.bottom, above = r.top;
+    const up = below < Math.min(cap, 260) && above > below;
+    const alignRight = r.left + width > innerWidth && r.right > width;
+    return {
+      ...(up ? { bottom: innerHeight - r.top + 4 } : { top: r.bottom + 4 }),
+      ...(alignRight ? { right: innerWidth - r.right } : { left: r.left }),
+      minWidth: r.width,
+      maxH: Math.max(120, Math.min(cap, (up ? above : below) - 16)),
+    };
+  };
+  const show = () => setPos(measure());
+  const close = () => setPos(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const away = (e: PointerEvent) => { const t = e.target as Node; if (!pop.current?.contains(t) && !anchor.current?.contains(t)) setPos(null); };
+    const follow = (e: Event) => { if (!pop.current?.contains(e.target as Node)) setPos((p) => (p ? measure() : p)); };
+    document.addEventListener("pointerdown", away);
+    window.addEventListener("resize", follow);
+    window.addEventListener("scroll", follow, true);
+    return () => { document.removeEventListener("pointerdown", away); window.removeEventListener("resize", follow); window.removeEventListener("scroll", follow, true); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- measure only reads refs and constants
+  }, [open]);
+
+  return { anchor, pop, pos, open, show, close };
+}
+
+export function Panel({ pop, pos, className, children, ...rest }: { pop: React.RefObject<HTMLDivElement | null>; pos: Pos } & React.HTMLAttributes<HTMLDivElement>) {
+  return createPortal(
+    <div
+      {...rest}
+      ref={pop}
+      style={{ position: "fixed", top: pos.top, bottom: pos.bottom, left: pos.left, right: pos.right, minWidth: pos.minWidth, maxHeight: pos.maxH }}
+      className={cn("pop z-50 flex flex-col overflow-hidden rounded-control bg-surface shadow-3 ring-1 ring-hairline", pos.bottom !== undefined ? "origin-bottom" : "origin-top", className)}
+    >
+      {children}
+    </div>,
+    document.body,
+  );
+}

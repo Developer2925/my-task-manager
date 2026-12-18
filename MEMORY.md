@@ -119,6 +119,10 @@ Scope read: OAuth start/callback (state cookie, add vs login), session JWT, CSRF
 Scope read: `mePatch.settings.timeZone` (now accepts `""` = follow device), model default, `zoneOf` use in task/event dialogs, new `ui/Dropdown.tsx` and its call sites.
 - No finding. Time zone still checked against `Intl` before save, `strictObject` unchanged, `""` stored as-is and resolved client-side. Dropdown renders labels as text (no HTML sink), adds no API surface. Test: `schemas.test.ts` (accepts `Asia/Tokyo` and `""`, rejects `Mars/Base`).
 - Not covered: existing dev user still stores "UTC" until they pick Automatic once.
+### 2026-12-18 — inline audit, custom date/time pickers (diff-scoped, no agents)
+Scope read: `ui/DatePicker`, `ui/TimePicker`, `ui/Popover`, `normTime`, end-follows-start helpers, 4 call sites.
+- No finding. Client-only UI, no new route or sink. Free-typed time is normalised by `normTime` (regex, range check) and invalid input reverts; dates only come from a generated grid. Server schemas for event/task/work times are unchanged and still validate. Test: `lib/client/util.test.ts`.
+- Not covered: keyboard/screen-reader pass with a real assistive tool.
 - `npm audit --omit=dev`: 0 vulnerabilities.
 - Open (Medium, accepted for now): no rate limiting on API or OAuth start.
 - Open (Low): sessions are stateless 30-day JWTs, so logout does not revoke a stolen cookie.

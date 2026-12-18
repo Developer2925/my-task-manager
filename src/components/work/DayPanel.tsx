@@ -1,6 +1,7 @@
 "use client";
 import { useMemo, useState } from "react";
 import { Button } from "@/components/ui/Button";
+import { TimePicker } from "@/components/ui/TimePicker";
 import { Field, Input, Textarea, Toggle } from "@/components/ui/Field";
 import { Icon } from "@/components/ui/Icon";
 import { Seal } from "@/components/ui/Seal";
@@ -117,10 +118,10 @@ function DayForm({ me, date, day, onDone, stamp, onSaved }: { me: Me; date: stri
         <>
           <div className="flex items-center justify-between"><span className="flex items-center gap-2 text-sm"><Icon name="office" />Went to the office</span><Toggle checked={office || visits.length > 0} onChange={setOffice} label="Went to the office" /></div>
           <div className="grid grid-cols-2 gap-3">
-            <Field label="Start">{(id) => <Input id={id} type="time" value={t.start} onChange={(e) => setT({ ...t, start: e.target.value })} />}</Field>
-            <Field label="End">{(id) => <Input id={id} type="time" value={t.end} onChange={(e) => setT({ ...t, end: e.target.value })} />}</Field>
-            <Field label="Break start">{(id) => <Input id={id} type="time" value={t.bs} onChange={(e) => setT({ ...t, bs: e.target.value })} />}</Field>
-            <Field label="Break end">{(id) => <Input id={id} type="time" value={t.be} onChange={(e) => setT({ ...t, be: e.target.value })} />}</Field>
+            <Field label="Start">{(id) => <TimePicker id={id} value={t.start} onChange={(v) => setT({ ...t, start: v })} />}</Field>
+            <Field label="End">{(id) => <TimePicker id={id} value={t.end} onChange={(v) => setT({ ...t, end: v })} />}</Field>
+            <Field label="Break start">{(id) => <TimePicker id={id} value={t.bs} onChange={(v) => setT({ ...t, bs: v })} />}</Field>
+            <Field label="Break end">{(id) => <TimePicker id={id} value={t.be} onChange={(v) => setT({ ...t, be: v })} />}</Field>
           </div>
         </>
       )}

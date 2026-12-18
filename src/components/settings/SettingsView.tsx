@@ -2,6 +2,7 @@
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/Button";
+import { TimePicker } from "@/components/ui/TimePicker";
 import { Dropdown } from "@/components/ui/Dropdown";
 import { Field, Input, Toggle } from "@/components/ui/Field";
 import { Icon } from "@/components/ui/Icon";
@@ -138,7 +139,7 @@ function Appearance({ me }: { me: Me }) {
 }
 
 function BlockFields({ title, b, set, breaks = true }: { title: string; b: Block; set: (b: Block) => void; breaks?: boolean }) {
-  const f = (k: keyof Block, l: string) => <Field label={l}>{(id) => <Input id={id} type="time" value={b[k] ?? ""} onChange={(e) => set({ ...b, [k]: e.target.value || undefined })} />}</Field>;
+  const f = (k: keyof Block, l: string) => <Field label={l}>{(id) => <TimePicker id={id} value={b[k] ?? ""} onChange={(v) => set({ ...b, [k]: v || undefined })} />}</Field>;
   return <>{f("start", `${title} start`)}{f("end", `${title} end`)}{breaks && <>{f("breakStart", "Break start")}{f("breakEnd", "Break end")}</>}</>;
 }
 
@@ -183,8 +184,8 @@ function PayForm({ me }: { me: Me }) {
         {n("overtime", "Overtime wage per hour", "Beyond the fixed hours, paid by the minute")}
         {n("night", "Late-night wage per hour")}
         {n("unpaidDeduction", "Deduction per unpaid leave hour", "0 means no deduction")}
-        <Field label="Late-night starts">{(id) => <Input id={id} type="time" value={p.nightStart} onChange={(e) => setP({ ...p, nightStart: e.target.value })} />}</Field>
-        <Field label="Late-night ends">{(id) => <Input id={id} type="time" value={p.nightEnd} onChange={(e) => setP({ ...p, nightEnd: e.target.value })} />}</Field>
+        <Field label="Late-night starts">{(id) => <TimePicker id={id} value={p.nightStart} onChange={(v) => setP({ ...p, nightStart: v })} />}</Field>
+        <Field label="Late-night ends">{(id) => <TimePicker id={id} value={p.nightEnd} onChange={(v) => setP({ ...p, nightEnd: v })} />}</Field>
       </div>
       <div className="flex items-center justify-between gap-3"><span className="text-sm">Late-night overtime counts toward the fixed hours</span><Toggle checked={cover} onChange={setCover} label="Late-night overtime counts toward the fixed hours" /></div>
       <div><Button variant="primary" onClick={save}>Save salary</Button></div>

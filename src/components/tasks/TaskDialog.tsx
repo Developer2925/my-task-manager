@@ -2,6 +2,8 @@
 import { useState } from "react";
 import { Dialog } from "@/components/ui/Dialog";
 import { Button } from "@/components/ui/Button";
+import { DatePicker } from "@/components/ui/DatePicker";
+import { TimePicker } from "@/components/ui/TimePicker";
 import { Dropdown } from "@/components/ui/Dropdown";
 import { Field, Input, Textarea, Toggle } from "@/components/ui/Field";
 import { Icon } from "@/components/ui/Icon";
@@ -9,7 +11,7 @@ import { Segmented } from "@/components/ui/Segmented";
 import { ColorPicker } from "@/components/ui/ColorPicker";
 import { toast } from "@/components/ui/Toast";
 import { api, refresh, useMe } from "@/lib/client/api";
-import { todayIn, uid, zoneOf } from "@/lib/client/util";
+import { addDays, endAfterStartDate, endAfterStartTime, todayIn, uid, zoneOf } from "@/lib/client/util";
 import type { Me, Priority, Repeat, Status, TaskView } from "@/lib/types";
 
 export const STATUS_LABEL: Record<Status, string> = { todo: "To do", doing: "Doing", blocked: "Blocked", done: "Done" };
@@ -25,11 +27,6 @@ const addMin = (t: string, m: number) => {
   const [h, mm] = t.split(":").map(Number);
   const x = Math.min(23 * 60 + 59, h * 60 + mm + m);
   return `${String(Math.floor(x / 60)).padStart(2, "0")}:${String(x % 60).padStart(2, "0")}`;
-};
-const addDays = (d: string, n: number) => {
-  const [y, m, dd] = d.split("-").map(Number);
-  const x = new Date(y, m - 1, dd + n);
-  return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, "0")}-${String(x.getDate()).padStart(2, "0")}`;
 };
 
 function initDraft(me: Me, task: TaskView | null, preset?: Partial<Draft> & { workDate?: string }): Draft {
@@ -113,8 +110,8 @@ function TaskForm({ me, task, onClose, preset }: { me: Me; task: TaskView | null
         <div className="grid grid-cols-2 gap-3">
           <Field label="Priority">{(id) => <Dropdown<Priority> id={id} value={d.priority} onChange={(v) => set("priority", v)} options={[{ value: "low", label: "Low" }, { value: "normal", label: "Normal" }, { value: "high", label: "High" }]} />}</Field>
           <Field label="Repeat">{(id) => <Dropdown<Repeat> id={id} value={d.repeat} onChange={(v) => set("repeat", v)} options={[{ value: "none", label: "Does not repeat" }, { value: "daily", label: "Daily" }, { value: "weekdays", label: "Weekdays" }, { value: "weekly", label: "Weekly" }, { value: "monthly", label: "Monthly" }]} />}</Field>
-          <Field label="Due date">{(id) => <Input id={id} type="date" value={d.due} onChange={(e) => set("due", e.target.value)} />}</Field>
-          <Field label="Due time">{(id) => <Input id={id} type="time" value={d.dueTime} disabled={!d.due} onChange={(e) => set("dueTime", e.target.value)} />}</Field>
+          <Field label="Due date">{(id) => <DatePicker id={id} value={d.due} onChange={(v) => set("due", v)} />}</Field>
+          <Field label="Due time">{(id) => <TimePicker id={id} value={d.dueTime} disabled={!d.due} onChange={(v) => set("dueTime", v)} />}</Field>
           <Field label="Labels" hint="Comma separated">{(id) => <Input id={id} value={d.labels} onChange={(e) => set("labels", e.target.value)} />}</Field>
           <Field label="Reminder">{(id) => <Dropdown id={id} value={d.remindMin} onChange={(v) => set("remindMin", v)} options={[{ value: "", label: "None" }, { value: "0", label: "At the time" }, { value: "10", label: "10 minutes before" }, { value: "60", label: "1 hour before" }, { value: "1440", label: "1 day before" }]} />}</Field>
         </div>
@@ -137,10 +134,10 @@ function TaskForm({ me, task, onClose, preset }: { me: Me; task: TaskView | null
             <div className="grid grid-cols-2 gap-3">
               <Field label="Account">{(id) => <Dropdown id={id} value={d.accountId} onChange={(v) => { const a = me.accounts.find((x) => x.id === v); setD({ ...d, accountId: v, calendarId: a?.calendars.find((c) => c.primary && writable(c.accessRole))?.calId ?? "" }); }} options={me.accounts.map((a) => ({ value: a.id, label: `${a.email}${a.id === me.primaryAccountId ? " (primary)" : ""}` }))} />}</Field>
               <Field label="Calendar">{(id) => <Dropdown id={id} value={d.calendarId} onChange={(v) => set("calendarId", v)} options={[...(d.calendarId ? [] : [{ value: "", label: "Choose" }]), ...cals.map((c) => ({ value: c.calId, label: c.summary }))]} />}</Field>
-              <Field label="Starts">{(id) => <Input id={id} type="date" value={d.sDate} onChange={(e) => setD({ ...d, sDate: e.target.value, eDate: d.eDate < e.target.value ? e.target.value : d.eDate })} />}</Field>
-              <Field label="Ends">{(id) => <Input id={id} type="date" value={d.eDate} min={d.sDate} onChange={(e) => set("eDate", e.target.value)} />}</Field>
+              <Field label="Starts">{(id) => <DatePicker id={id} value={d.sDate} onChange={(v) => { const e = endAfterStartDate(d.sDate, d.eDate, v); setD({ ...d, sDate: v, eDate: e < v ? v : e }); }} />}</Field>
+              <Field label="Ends">{(id) => <DatePicker id={id} value={d.eDate} min={d.sDate} onChange={(v) => set("eDate", v)} />}</Field>
               <div className="flex items-end gap-2 pb-1.5"><Toggle checked={d.allDay} onChange={(v) => set("allDay", v)} label="All day" /><span className="text-sm">All day</span></div>
-              {!d.allDay && <><Field label="Start time">{(id) => <Input id={id} type="time" value={d.sTime} onChange={(e) => set("sTime", e.target.value)} />}</Field><Field label="End time">{(id) => <Input id={id} type="time" value={d.eTime} onChange={(e) => set("eTime", e.target.value)} />}</Field></>}
+              {!d.allDay && <><Field label="Start time">{(id) => <TimePicker id={id} value={d.sTime} onChange={(v) => setD({ ...d, sTime: v, eTime: endAfterStartTime(d.sTime, d.eTime, v, d.sDate === d.eDate) })} />}</Field><Field label="End time">{(id) => <TimePicker id={id} value={d.eTime} onChange={(v) => set("eTime", v)} />}</Field></>}
               {acct?.isDev && <p className="col-span-2 text-xs text-text-3">The local dev account has no Google calendar, so this will be refused. Connect a real account in Settings.</p>}
             </div>
           )}

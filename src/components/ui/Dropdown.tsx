@@ -1,13 +1,11 @@
 "use client";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
-import { createPortal } from "react-dom";
 import { cn } from "@/lib/client/util";
 import { control } from "./Field";
 import { Icon } from "./Icon";
+import { Panel, usePopover } from "./Popover";
 
 export type Option<T extends string = string> = { value: T; label: string };
-
-type Pos = { top?: number; bottom?: number; left?: number; right?: number; minWidth: number; maxH: number };
 
 const pill = "press h-9 rounded-control border border-edge bg-surface px-3 text-sm font-medium text-text hover:bg-hover pointer-coarse:h-11";
 
@@ -17,13 +15,10 @@ export function Dropdown<T extends string>({ value, onChange, options, label, id
 }) {
   const uid = useId();
   const listId = `${uid}-list`;
-  const btn = useRef<HTMLButtonElement>(null);
-  const pop = useRef<HTMLDivElement>(null);
+  const { anchor: btn, pop, pos, open, show: place, close: hide } = usePopover<HTMLButtonElement>(320, 240);
   const typed = useRef({ s: "", t: 0 });
-  const [pos, setPos] = useState<Pos | null>(null);
   const [q, setQ] = useState("");
   const [active, setActive] = useState(0);
-  const open = pos !== null;
   const search = searchable ?? options.length > 10;
   const shown = useMemo(() => {
     const n = q.trim().toLowerCase();
@@ -33,35 +28,16 @@ export function Dropdown<T extends string>({ value, onChange, options, label, id
   const optId = (i: number) => `${uid}-o${i}`;
 
   const show = () => {
-    const el = btn.current;
-    if (!el || disabled) return;
-    const r = el.getBoundingClientRect();
-    const below = innerHeight - r.bottom, above = r.top;
-    const up = below < 220 && above > below;
-    const alignRight = r.left + 240 > innerWidth && r.right > 240;
+    if (disabled) return;
     setQ("");
     setActive(Math.max(0, options.findIndex((o) => o.value === value)));
-    setPos({
-      ...(up ? { bottom: innerHeight - r.top + 4 } : { top: r.bottom + 4 }),
-      ...(alignRight ? { right: innerWidth - r.right } : { left: r.left }),
-      minWidth: r.width,
-      maxH: Math.max(120, Math.min(320, (up ? above : below) - 16)),
-    });
+    place();
   };
-  const close = (refocus = true) => { setPos(null); if (refocus) btn.current?.focus(); };
+  const close = (refocus = true) => { hide(); if (refocus) btn.current?.focus(); };
   const choose = (i: number) => { const o = shown[i]; if (!o) return; onChange(o.value); close(); };
 
-  useEffect(() => {
-    if (!open) return;
-    const away = (e: PointerEvent) => { const t = e.target as Node; if (!pop.current?.contains(t) && !btn.current?.contains(t)) setPos(null); };
-    const drift = (e: Event) => { if (!pop.current?.contains(e.target as Node)) setPos(null); };
-    document.addEventListener("pointerdown", away);
-    window.addEventListener("resize", drift);
-    window.addEventListener("scroll", drift, true);
-    return () => { document.removeEventListener("pointerdown", away); window.removeEventListener("resize", drift); window.removeEventListener("scroll", drift, true); };
-  }, [open]);
   useEffect(() => { if (open) document.getElementById(optId(active))?.scrollIntoView({ block: "nearest" }); });
-  useEffect(() => { if (open && search) pop.current?.querySelector("input")?.focus(); }, [open, search]);
+  useEffect(() => { if (open && search) pop.current?.querySelector("input")?.focus(); }, [open, search, pop]);
 
   const onKey = (e: React.KeyboardEvent) => {
     const k = e.key;
@@ -108,12 +84,8 @@ export function Dropdown<T extends string>({ value, onChange, options, label, id
         <span className="min-w-0 truncate">{cur?.label ?? ""}</span>
         <Icon name="down" className={cn("size-4 shrink-0 text-text-3 transition-transform duration-150", open && "rotate-180")} />
       </button>
-      {pos && createPortal(
-        <div
-          ref={pop}
-          style={{ position: "fixed", top: pos.top, bottom: pos.bottom, left: pos.left, right: pos.right, minWidth: pos.minWidth, maxHeight: pos.maxH }}
-          className={cn("pop z-50 flex w-max max-w-[min(22rem,calc(100vw-1rem))] flex-col overflow-hidden rounded-control bg-surface shadow-3 ring-1 ring-hairline", pos.bottom !== undefined ? "origin-bottom" : "origin-top")}
-        >
+      {pos && (
+        <Panel pop={pop} pos={pos} className="w-max max-w-[min(22rem,calc(100vw-1rem))]">
           {search && (
             <div className="flex shrink-0 items-center gap-2 px-3 pt-2 pb-1">
               <Icon name="search" className="size-4 shrink-0 text-text-3" />
@@ -147,8 +119,7 @@ export function Dropdown<T extends string>({ value, onChange, options, label, id
               </li>
             ))}
           </ul>
-        </div>,
-        document.body,
+        </Panel>
       )}
     </>
   );

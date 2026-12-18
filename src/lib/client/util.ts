@@ -32,3 +32,35 @@ export const money = (x: number, currency: string): string => {
 export const deviceTz = (): string => Intl.DateTimeFormat().resolvedOptions().timeZone;
 /** The zone to use for a user setting: their pick, or the device's when empty. */
 export const zoneOf = (tz?: string | null): string => tz || deviceTz();
+
+const p2 = (n: number) => String(n).padStart(2, "0");
+// "930", "9:30", "9" -> "09:30" | "09:00"; "" stays ""; anything else is invalid (null).
+export function normTime(s: string): string | null {
+  const t = s.trim();
+  if (!t) return "";
+  const m = /^(\d{1,2})(?::?(\d{2}))?$/.exec(t);
+  if (!m) return null;
+  const h = Number(m[1]), mi = m[2] ? Number(m[2]) : 0;
+  return h > 23 || mi > 59 ? null : `${p2(h)}:${p2(mi)}`;
+}
+
+
+export const addDays = (d: string, n: number): string => {
+  const [y, m, dd] = d.split("-").map(Number);
+  const x = new Date(y, m - 1, dd + n);
+  return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, "0")}-${String(x.getDate()).padStart(2, "0")}`;
+};
+const daysBetween = (a: string, b: string): number => {
+  const t = (s: string) => { const [y, m, d] = s.split("-").map(Number); return Date.UTC(y, m - 1, d); };
+  return Math.round((t(b) - t(a)) / 864e5);
+};
+const mins = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
+
+// Moving the start keeps the length of the event (like Google Calendar): the end moves with it.
+export const endAfterStartDate = (oldStart: string, end: string, newStart: string): string =>
+  /^\d{4}-\d{2}-\d{2}$/.test(oldStart) && /^\d{4}-\d{2}-\d{2}$/.test(end) ? addDays(end, daysBetween(oldStart, newStart)) : newStart;
+export const endAfterStartTime = (oldStart: string, end: string, newStart: string, sameDay: boolean): string => {
+  if (!sameDay || !oldStart || !end || !newStart) return end;
+  const m = mins(end) + mins(newStart) - mins(oldStart);
+  return m < 0 || m > 1439 ? end : `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
+};
