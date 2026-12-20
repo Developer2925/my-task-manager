@@ -9,16 +9,18 @@ import { cn } from "@/lib/client/util";
 import { daysInMonth } from "@/lib/dates";
 import type { Me, WorkDayView } from "@/lib/types";
 
-type Mark = "office" | "paid" | "off";
+type Mark = "office" | "paid" | "off" | "clear";
 const MARKS: { value: Mark; label: string }[] = [
   { value: "office", label: "Office day" },
   { value: "paid", label: "Paid leave" },
   { value: "off", label: "Off day" },
+  { value: "clear", label: "Clear" },
 ];
 const HINT: Record<Mark, string> = {
   office: "Full day at the office, with your usual hours and round-trip fare.",
   paid: "Whole day of paid leave.",
   off: "Day off. No work, no leave.",
+  clear: "Remove the entry, so the day is unmarked again. Notes on it are removed too.",
 };
 
 export function MarkDays({ open, onClose, month, byDate, settings }: { open: boolean; onClose: () => void; month: string; byDate: Map<string, WorkDayView>; settings: Me["settings"] }) {
@@ -38,6 +40,7 @@ export function MarkDays({ open, onClose, month, byDate, settings }: { open: boo
   async function apply() {
     const f = settings.fullDay ?? {};
     const body = (): Record<string, unknown> => {
+      if (mark === "clear") return {};
       const base = { visits: [], leaveType: null, start: null, end: null, breakStart: null, breakEnd: null, note: "" };
       if (mark === "office") return { ...base, kind: "full", atOffice: true, commute: (settings.commuteFare ?? 210) * 2, start: f.start ?? null, end: f.end ?? null, breakStart: f.breakStart ?? null, breakEnd: f.breakEnd ?? null };
       if (mark === "paid") return { ...base, kind: "leave", leaveType: "official", atOffice: false, commute: 0 };
@@ -46,9 +49,9 @@ export function MarkDays({ open, onClose, month, byDate, settings }: { open: boo
     setBusy(true);
     try {
       // A replaced day would lose its note, so carry it over.
-      await Promise.all([...picked].map((d) => api(`/api/work/${d}`, "PUT", { ...body(), note: byDate.get(d)?.note ?? "" })));
+      await Promise.all([...picked].map((d) => (mark === "clear" ? api(`/api/work/${d}`, "DELETE") : api(`/api/work/${d}`, "PUT", { ...body(), note: byDate.get(d)?.note ?? "" }))));
       await refresh("/api/work");
-      toast(`${picked.size} ${picked.size === 1 ? "day" : "days"} marked`);
+      toast(`${picked.size} ${picked.size === 1 ? "day" : "days"} ${mark === "clear" ? "cleared" : "marked"}`);
       setPicked(new Set());
       onClose();
     } catch (e) {
@@ -84,10 +87,10 @@ export function MarkDays({ open, onClose, month, byDate, settings }: { open: boo
             );
           })}
         </div>
-        <p className="text-xs text-text-3">{picked.size ? `${picked.size} selected${replaced ? `, ${replaced} with an entry already (dot) will be replaced` : ""}.` : "Tap days to select them. A dot marks a day that already has an entry."}</p>
+        <p className="text-xs text-text-3">{picked.size ? `${picked.size} selected${replaced ? `, ${replaced} with an entry already (dot) will be ${mark === "clear" ? "cleared" : "replaced"}` : ""}.` : "Tap days to select them. A dot marks a day that already has an entry."}</p>
         <div className="flex justify-end gap-2">
           <Button variant="ghost" onClick={onClose} disabled={busy}>Cancel</Button>
-          <Button variant="primary" onClick={apply} disabled={busy || !picked.size}>{busy ? "Saving" : picked.size ? `Mark ${picked.size} ${picked.size === 1 ? "day" : "days"}` : "Mark days"}</Button>
+          <Button variant="primary" onClick={apply} disabled={busy || !picked.size}>{busy ? "Saving" : picked.size ? `${mark === "clear" ? "Clear" : "Mark"} ${picked.size} ${picked.size === 1 ? "day" : "days"}` : mark === "clear" ? "Clear days" : "Mark days"}</Button>
         </div>
       </div>
     </Dialog>
