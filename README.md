@@ -1,6 +1,6 @@
 # My Task Manager
 
-![My Task Manager UI](assets/screenshot.png)
+![My Task Manager UI](assets/screenshot.webp)
 
 **Live app:** https://taskyhq.vercel.app
 
