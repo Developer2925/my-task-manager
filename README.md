@@ -1,6 +1,6 @@
 # My Task Manager
 
-![My Task Manager — tasks, Google Calendar, and work hours](assets/banner.webp)
+![My Task Manager UI](assets/screenshot.png)
 
 **Live app:** https://taskyhq.vercel.app
 
