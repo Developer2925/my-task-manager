@@ -70,7 +70,6 @@ function DayForm({ me, date, day, onDone, stamp, onSaved }: { me: Me; date: stri
   const addVisit = (place: string, expense: number) => { setVisits([...visits, { id: uid(), place, expense }]); if (!atOffice) goOffice(true); };
 
   async function save() {
-    if (worked && ((t.start && !t.end) || (!t.start && t.end))) return setErr("Set both start and end, or leave both empty.");
     if ((t.bs && !t.be) || (!t.bs && t.be)) return setErr("Set both break start and break end.");
     const body = {
       kind, atOffice: worked ? atOffice : false, commute: worked && atOffice ? commute : 0,
