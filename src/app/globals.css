@@ -248,6 +248,19 @@ html::-webkit-scrollbar { display: none; }
   .page-head { margin-inline: -32px; padding-inline: 32px; }
 }
 
+/* Loading placeholders: a soft light sweep over a quiet block. No motion when the user asks for less. */
+.skeleton { position: relative; overflow: hidden; background: var(--hover); }
+.skeleton::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--text) 6%, transparent), transparent);
+  animation: sheen 1.6s ease-in-out infinite;
+}
+@keyframes sheen { to { transform: translateX(100%); } }
+@media (prefers-reduced-motion: reduce) { .skeleton::after { animation: none; } }
+
 /* On phones <main> is the scroller, so a dialog locks it instead of the body. */
 html[data-lock] main { overflow: hidden; }
 

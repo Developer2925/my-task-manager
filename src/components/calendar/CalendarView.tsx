@@ -14,6 +14,7 @@ import { usePopover } from "@/components/ui/Popover";
 import { chipStyle } from "@/lib/palette";
 import { TaskDialog } from "@/components/tasks/TaskDialog";
 import type { AccountView, EventView } from "@/lib/types";
+import { CalendarSkeleton } from "@/components/skeleton/CalendarSkeleton";
 
 type Mode = "day" | "week" | "month";
 const HOUR = 48;
@@ -136,6 +137,7 @@ export function CalendarView() {
   const now = nowHM(tz);
   const nowTop = (mins(now) / 60) * HOUR;
 
+  if (!me) return <CalendarSkeleton />;
   return (
     <div className="mx-auto flex max-w-[1400px] flex-col gap-4">
       <header className="page-head flex flex-wrap items-center gap-2">

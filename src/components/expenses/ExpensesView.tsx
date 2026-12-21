@@ -10,6 +10,7 @@ import { monthOf, shiftMonth } from "@/lib/dates";
 import { categoryLabel, expenseTotals, nextStatus, statusLabel, type ExpenseStatus } from "@/lib/expenses";
 import type { ExpenseView } from "@/lib/types";
 import { ExpenseDialog } from "./ExpenseDialog";
+import { ExpensesSkeleton } from "@/components/skeleton/ExpensesSkeleton";
 
 type Filter = "all" | ExpenseStatus;
 const TONE: Record<ExpenseStatus, string> = { claim: "bg-blocked-t text-blocked", submitted: "bg-doing-t text-doing", reimbursed: "bg-done-t text-done" };
@@ -47,6 +48,7 @@ export function ExpensesView() {
     }
   }
 
+  if (!me) return <ExpensesSkeleton />;
   return (
     <div className="mx-auto flex max-w-[1400px] flex-col gap-4">
       <header className="page-head flex flex-wrap items-center gap-2">

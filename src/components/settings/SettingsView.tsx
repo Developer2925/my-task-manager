@@ -1,6 +1,7 @@
 "use client";
 import { useMemo, useState } from "react";
 import { Button } from "@/components/ui/Button";
+import { SettingsSkeleton } from "@/components/skeleton/SettingsSkeleton";
 import { SignOut } from "@/components/shell/SignOut";
 import { TimePicker } from "@/components/ui/TimePicker";
 import { Dropdown } from "@/components/ui/Dropdown";
@@ -45,7 +46,7 @@ function applyTheme(t: Theme) {
 export function SettingsView() {
   const { data: me } = useMe();
   const [err] = useState(() => { if (typeof window === "undefined") return ""; const e = new URLSearchParams(window.location.search).get("error"); return e ? (ERR[e] ?? ERR.oauth) : ""; });
-  if (!me) return <p className="text-sm text-text-3">Loading settings</p>;
+  if (!me) return <SettingsSkeleton />;
   const exp = (k: string, f: string, month?: boolean) => <a key={k + f} href={`/api/export?kind=${k}&format=${f}${month ? `&month=${new Date().toISOString().slice(0, 7)}` : ""}`} className="press inline-flex h-9 items-center rounded-control border border-edge bg-surface px-4 text-sm font-medium whitespace-nowrap hover:bg-hover">Export {f.toUpperCase()}</a>;
   return (
     <div className="mx-auto flex max-w-[1180px] flex-col gap-4 lg:h-[calc(100dvh-48px)]">

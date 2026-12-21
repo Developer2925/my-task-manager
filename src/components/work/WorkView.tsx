@@ -15,6 +15,7 @@ import { PayCard } from "./PayCard";
 import { MarkDays } from "./MarkDays";
 import { useMedia } from "@/lib/client/useMedia";
 import type { WorkDayView } from "@/lib/types";
+import { WorkSkeleton } from "@/components/skeleton/WorkSkeleton";
 
 const KIND: Record<string, string> = { full: "Full day", half: "Half day", leave: "Leave", holiday: "Holiday", off: "Off" };
 
@@ -73,6 +74,7 @@ export function WorkView() {
   ];
   const startAt = Math.max(0, (Number(selected.slice(8)) - 8) * (roomy ? 40 : 76));
 
+  if (!me) return <WorkSkeleton />;
   return (
     <div className="mx-auto flex max-w-[1400px] flex-col gap-4 lg:h-[calc(100dvh-48px)]">
       <header className="page-head flex flex-wrap items-center gap-2">

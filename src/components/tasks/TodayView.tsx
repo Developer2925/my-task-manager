@@ -15,6 +15,7 @@ import { TaskDialog } from "./TaskDialog";
 import { useCompleter } from "./Completion";
 import { reasonLabel } from "@/lib/completion";
 import type { EventView, Status, TaskView } from "@/lib/types";
+import { TodaySkeleton } from "@/components/skeleton/TodaySkeleton";
 
 const NEXT: Record<Status, Status> = { todo: "doing", doing: "done", blocked: "doing", done: "todo" };
 const short = (d: string) => new Date(`${d}T00:00`).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
@@ -128,6 +129,7 @@ export function TodayView() {
   );
   const empty = !late.length && !due.length && !doneToday.length && !upcoming.length;
 
+  if (!me || !t) return <TodaySkeleton />;
   return (
     <div className="mx-auto flex max-w-[1400px] flex-col gap-4 lg:h-[calc(100dvh-48px)]">
       <header className="page-head flex items-center justify-between gap-4">

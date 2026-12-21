@@ -16,6 +16,7 @@ import { TaskCard } from "./TaskCard";
 import { useCompleter } from "./Completion";
 import { TaskDialog, STATUS_LABEL } from "./TaskDialog";
 import type { Priority, Status, TaskView } from "@/lib/types";
+import { TasksSkeleton } from "@/components/skeleton/TasksSkeleton";
 
 const COLS: Status[] = ["todo", "doing", "blocked", "done"];
 type Filter = "all" | "today" | "week" | "late";
@@ -102,6 +103,7 @@ export function TasksView({ startArchived = false }: { startArchived?: boolean }
   }
   const by = (s: Status) => tasks.filter((t) => t.status === s);
 
+  if (!archived && (!me || !data)) return <TasksSkeleton />;
   return (
     <div className={cn("mx-auto flex max-w-[1400px] flex-col gap-4", !archived && "md:h-[calc(100dvh-48px)]")}>
       <header className="page-head flex flex-wrap items-center justify-between gap-3">
