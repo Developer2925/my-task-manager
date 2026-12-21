@@ -129,7 +129,7 @@ export function TodayView() {
   const empty = !late.length && !due.length && !doneToday.length && !upcoming.length;
 
   return (
-    <div className="mx-auto flex max-w-[1400px] flex-col gap-4 lg:h-[calc(100dvh-72px)]">
+    <div className="mx-auto flex max-w-[1400px] flex-col gap-4 lg:h-[calc(100dvh-48px)]">
       <header className="page-head flex items-center justify-between gap-4">
         <div className="flex flex-wrap items-end gap-x-4"><h1 className="text-2xl leading-[30px] font-semibold">Today</h1><p className="text-sm text-text-2">{label}</p></div>
         <Button variant="primary" onClick={() => openTask(null)}>New task</Button>

@@ -6,6 +6,7 @@ import { TimePicker } from "@/components/ui/TimePicker";
 import { Dropdown } from "@/components/ui/Dropdown";
 import { Field, Input, Toggle } from "@/components/ui/Field";
 import { Icon } from "@/components/ui/Icon";
+import { Menu } from "@/components/ui/Menu";
 import { toast } from "@/components/ui/Toast";
 import { api, refresh, useMe } from "@/lib/client/api";
 import { cn, deviceTz, uid } from "@/lib/client/util";
@@ -47,7 +48,7 @@ export function SettingsView() {
   if (!me) return <p className="text-sm text-text-3">Loading settings</p>;
   const exp = (k: string, f: string, month?: boolean) => <a key={k + f} href={`/api/export?kind=${k}&format=${f}${month ? `&month=${new Date().toISOString().slice(0, 7)}` : ""}`} className="press inline-flex h-9 items-center rounded-control border border-edge bg-surface px-4 text-sm font-medium whitespace-nowrap hover:bg-hover">Export {f.toUpperCase()}</a>;
   return (
-    <div className="mx-auto flex max-w-[1180px] flex-col gap-4 lg:h-[calc(100dvh-72px)]">
+    <div className="mx-auto flex max-w-[1180px] flex-col gap-4 lg:h-[calc(100dvh-48px)]">
       <header className="page-head flex items-center justify-between gap-3"><h1 className="text-2xl leading-[30px] font-semibold">Settings</h1><div className="md:hidden"><SignOut /></div></header>
       {err && <p role="alert" className="rounded-control bg-accent-tint px-3 py-2 text-sm text-accent-text">{err}</p>}
       <div className="grid items-start gap-4 lg:min-h-0 lg:flex-1 lg:grid-cols-[minmax(0,1fr)_380px] lg:grid-rows-[minmax(0,1fr)] lg:items-stretch">
@@ -82,7 +83,6 @@ function AccountRow({ a, primary }: { a: AccountView; primary: boolean }) {
   const [busy, setBusy] = useState(false);
   const [more, setMore] = useState(false);
   const act = async (fn: () => Promise<unknown>, ok: string) => { setBusy(true); try { await fn(); await refresh("/api/me"); toast(ok); } catch (e) { toast((e as Error).message); } finally { setBusy(false); } };
-  const link = "press h-9 rounded-control px-3 text-sm font-medium hover:bg-hover disabled:opacity-45";
   return (
     <li className="flex flex-col gap-3 px-4 py-3">
       <div className="flex flex-wrap items-center gap-3">
@@ -91,13 +91,13 @@ function AccountRow({ a, primary }: { a: AccountView; primary: boolean }) {
           <p className="flex items-center gap-2 text-sm leading-[21px] font-medium"><span className="truncate">{a.name || a.email}</span>{primary && <span className="rounded-full bg-accent-tint px-2 py-0.5 text-xs leading-4 text-accent-text">Primary</span>}</p>
           <p className="truncate text-xs leading-4 text-text-2">{a.email} · {a.calendars.length} {a.calendars.length === 1 ? "calendar" : "calendars"}{a.needsReauth && <span className="text-accent-text"> · Needs reconnect</span>}</p>
         </div>
-        <span className="flex flex-wrap items-center gap-1 max-sm:basis-full max-sm:pl-12">
-          {a.needsReauth && <a href="/api/auth/google?mode=add" className="press mr-1 inline-flex h-9 items-center rounded-control border border-edge bg-surface px-4 text-sm font-medium hover:bg-hover">Reconnect</a>}
-          {!primary && <button type="button" className={link} disabled={busy} onClick={() => act(() => api("/api/me", "PATCH", { primaryAccountId: a.id }), "Primary account set")}>Set as primary</button>}
-          {!a.isDev && <button type="button" className={link} disabled={busy} onClick={() => act(() => api(`/api/accounts/${a.id}/sync`, "POST"), "Calendars synced")}>Sync</button>}
-          <button type="button" className={link} aria-expanded={more} onClick={() => setMore((v) => !v)}>Edit</button>
-          <button type="button" className={link} disabled={busy} onClick={() => window.confirm(`Disconnect ${a.email}? Its tasks stay, but their calendar links are removed here. Nothing is deleted in Google.`) && act(() => api(`/api/accounts/${a.id}`, "DELETE"), "Account disconnected")}>Disconnect</button>
-        </span>
+        {a.needsReauth && <a href="/api/auth/google?mode=add" className="press inline-flex h-9 items-center rounded-control border border-edge bg-surface px-4 text-sm font-medium hover:bg-hover">Reconnect</a>}
+        <Menu label={`Actions for ${a.email}`} className="-mr-2" items={[
+          ...(!primary ? [{ label: "Set as primary", disabled: busy, onClick: () => act(() => api("/api/me", "PATCH", { primaryAccountId: a.id }), "Primary account set") }] : []),
+          ...(!a.isDev ? [{ label: "Sync calendars", disabled: busy, onClick: () => act(() => api(`/api/accounts/${a.id}/sync`, "POST"), "Calendars synced") }] : []),
+          { label: more ? "Close editor" : "Edit", onClick: () => setMore((v) => !v) },
+          { label: "Disconnect", danger: true, disabled: busy, onClick: () => window.confirm(`Disconnect ${a.email}? Its tasks stay, but their calendar links are removed here. Nothing is deleted in Google.`) && act(() => api(`/api/accounts/${a.id}`, "DELETE"), "Account disconnected") },
+        ]} />
       </div>
       {more && (
         <div className="flex flex-col gap-3 rounded-control bg-hover p-3">

@@ -103,7 +103,7 @@ export function TasksView({ startArchived = false }: { startArchived?: boolean }
   const by = (s: Status) => tasks.filter((t) => t.status === s);
 
   return (
-    <div className={cn("mx-auto flex max-w-[1400px] flex-col gap-4", !archived && "md:h-[calc(100dvh-72px)]")}>
+    <div className={cn("mx-auto flex max-w-[1400px] flex-col gap-4", !archived && "md:h-[calc(100dvh-48px)]")}>
       <header className="page-head flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl leading-[30px] font-semibold">{archived ? "Archive" : "Tasks"}</h1>
         <div className="flex items-center gap-2">

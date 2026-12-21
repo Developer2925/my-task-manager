@@ -25,7 +25,8 @@ export function Dialog({ open, onClose, title, children, wide }: { open: boolean
     };
     document.addEventListener("keydown", onKey);
     document.body.style.overflow = "hidden";
-    return () => { document.removeEventListener("keydown", onKey); document.body.style.overflow = ""; prev?.focus(); };
+    document.documentElement.dataset.lock = "";
+    return () => { document.removeEventListener("keydown", onKey); document.body.style.overflow = ""; delete document.documentElement.dataset.lock; prev?.focus(); };
   }, [open, onClose]);
 
   if (typeof document === "undefined") return null;

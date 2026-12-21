@@ -60,13 +60,12 @@ function Sidebar({ path }: { path: string }) {
 
 function TabBar({ path }: { path: string }) {
   return (
-    <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-30 flex h-[calc(64px+env(safe-area-inset-bottom))] items-center justify-around border-t border-hairline bg-surface px-2 pb-[env(safe-area-inset-bottom)] md:hidden">
+    <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-30 flex h-[calc(64px+env(safe-area-inset-bottom))] items-center justify-around bg-surface px-2 before:pointer-events-none before:absolute before:inset-x-0 before:bottom-full before:h-6 before:bg-gradient-to-t before:from-surface before:to-transparent pb-[env(safe-area-inset-bottom)] md:hidden">
       {NAV.map((n) => {
         const on = path.startsWith(n.href);
         return (
-          <Link key={n.href} href={n.href} aria-label={n.label} title={n.label} aria-current={on ? "page" : undefined} className={cn("press relative flex size-12 items-center justify-center rounded-full", on ? "text-on-ink" : "text-text-2")}>
-            {on && <motion.span layoutId="tab-on" className="absolute inset-1 rounded-full bg-ink" transition={{ type: "spring", duration: 0.3, bounce: 0.1 }} />}
-            <Icon name={n.icon} size={20} className="relative" />
+          <Link key={n.href} href={n.href} aria-label={n.label} title={n.label} aria-current={on ? "page" : undefined} className={cn("press flex size-12 items-center justify-center rounded-full transition-colors duration-200", on ? "text-accent-text" : "text-text-2")}>
+            <Icon name={n.icon} size={20} className={cn("transition-transform duration-200 ease-out", on && "scale-125")} />
           </Link>
         );
       })}
@@ -80,7 +79,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
     <MotionConfig reducedMotion="user">
       <ClickFX />
       <Sidebar path={path} />
-      <main className="min-h-dvh px-4 pt-6 pb-[calc(88px+env(safe-area-inset-bottom))] md:ml-[232px] md:px-8 md:pt-6 md:pb-12">{children}</main>
+      <main className="min-h-dvh max-md:h-dvh max-md:overflow-y-auto max-md:overscroll-none px-4 pt-0 pb-[calc(88px+env(safe-area-inset-bottom))] md:ml-[232px] md:px-8 md:pt-0 md:pb-12">{children}</main>
       <TabBar path={path} />
       <Toaster />
     </MotionConfig>

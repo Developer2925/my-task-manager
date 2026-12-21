@@ -225,20 +225,31 @@ html::-webkit-scrollbar { display: none; }
 .pop { animation: pop 140ms var(--ease-out); }
 @media (prefers-reduced-motion: reduce) { .pop { animation: none; } }
 
-/* Page heading stays put while the page scrolls under it. Negative margins
-   cancel <main> padding so the opaque strip spans the full content width;
-   top:-12px leaves 12px of padding visible when stuck. */
+/* Page heading sticks flush to the top while the page scrolls under it. <main> has no
+   top padding; the heading carries its own, so it is the same at rest and when stuck. */
 .page-head {
   position: sticky;
-  top: -12px;
+  top: 0;
   z-index: 20;
-  margin: -24px -16px 0;
-  padding: 24px 16px 12px;
+  margin-inline: -16px;
+  padding: 16px 16px 12px;
   background: var(--page);
+}
+/* Content fades out under the heading instead of being cut by a hard edge. */
+.page-head::after {
+  content: "";
+  position: absolute;
+  inset: 100% 0 auto;
+  height: 16px;
+  background: linear-gradient(var(--page), transparent);
+  pointer-events: none;
 }
 @media (min-width: 768px) {
   .page-head { margin-inline: -32px; padding-inline: 32px; }
 }
+
+/* On phones <main> is the scroller, so a dialog locks it instead of the body. */
+html[data-lock] main { overflow: hidden; }
 
 /* No rubber-band stretch at the page ends (iOS Safari 16+, Chrome, Firefox). */
 html, body { overscroll-behavior: none; }

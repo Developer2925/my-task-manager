@@ -18,6 +18,7 @@ const P: Record<string, string[]> = {
   office: ["M6 2h12a2 2 0 0 1 2 2v18H4V4a2 2 0 0 1 2-2z", "M9 22v-4h6v4", "M9 6h.01", "M15 6h.01", "M12 6h.01", "M12 10h.01", "M12 14h.01", "M15 10h.01", "M15 14h.01", "M9 10h.01", "M9 14h.01"],
   archive: ["M4 3h16a2 2 0 0 1 2 2v1a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V5a2 2 0 0 1 2-2z", "M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8", "M10 12h4"],
   download: ["M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4", "m7 10 5 5 5-5", "M12 15V3"],
+  more: ["M12 7a1.25 1.25 0 1 0 0-2.5A1.25 1.25 0 0 0 12 7Z", "M12 13.25a1.25 1.25 0 1 0 0-2.5 1.25 1.25 0 0 0 0 2.5Z", "M12 19.5a1.25 1.25 0 1 0 0-2.5 1.25 1.25 0 0 0 0 2.5Z"],
   logout: ["M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4", "m16 17 5-5-5-5", "M21 12H9"],
   edit: ["M12 20h9", "M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"],
   tag: ["M12 2H2v10l9.3 9.3a1 1 0 0 0 1.4 0l8.6-8.6a1 1 0 0 0 0-1.4z", "M7 7h.01"],
@@ -39,7 +40,7 @@ export function Icon({ name, size = 16, className }: { name: IconName; size?: nu
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round" aria-hidden className={className}>
       {P[name].map((d, i) => (
-        <path key={i} d={d} fill={name === "st-doing" && i === 1 ? "currentColor" : "none"} />
+        <path key={i} d={d} fill={(name === "st-doing" && i === 1) || name === "more" ? "currentColor" : "none"} />
       ))}
     </svg>
   );

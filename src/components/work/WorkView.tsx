@@ -74,7 +74,7 @@ export function WorkView() {
   const startAt = Math.max(0, (Number(selected.slice(8)) - 8) * (roomy ? 40 : 76));
 
   return (
-    <div className="mx-auto flex max-w-[1400px] flex-col gap-4 lg:h-[calc(100dvh-72px)]">
+    <div className="mx-auto flex max-w-[1400px] flex-col gap-4 lg:h-[calc(100dvh-48px)]">
       <header className="page-head flex flex-wrap items-center gap-2">
         <h1 className="mr-2 text-2xl leading-[30px] font-semibold whitespace-nowrap max-sm:order-1 max-sm:flex-1">Work sheet</h1>
         <div className="flex items-center gap-1 max-sm:order-3 max-sm:w-full">
