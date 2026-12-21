@@ -72,6 +72,23 @@ export function workedMin(d: Omit<DayLike, "date">): number {
   return len(segments(d));
 }
 
+type Clock = { start?: string | null; end?: string | null; breakStart?: string | null; breakEnd?: string | null };
+
+/** A day still open counts up to `now`; a break still running counts as break until `now`. */
+export function liveEnd<T extends Clock>(d: T, now: string): T {
+  if (!d.start || d.end) return d;
+  const end = now > d.start ? now : d.start;
+  return { ...d, end, breakEnd: d.breakStart && !d.breakEnd ? end : d.breakEnd };
+}
+
+/** What the break button does next. null = no button (not clocked in, clocked out, or the one break is done). */
+export function breakStep(d: Clock, now: string): { breakStart: string | null; breakEnd: string | null; msg: string } | null {
+  if (!d.start || d.end || d.breakEnd) return null;
+  if (!d.breakStart) return { breakStart: now, breakEnd: null, msg: `Break started at ${now}` };
+  if (now <= d.breakStart) return { breakStart: null, breakEnd: null, msg: "Break cancelled" };
+  return { breakStart: d.breakStart, breakEnd: now, msg: `Break ended at ${now}` };
+}
+
 export interface DayBreakdown {
   workedMin: number;
   regularMin: number;

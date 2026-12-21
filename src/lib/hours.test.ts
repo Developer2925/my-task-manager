@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { summarize, workedMin } from "./hours";
+import { breakStep, liveEnd, summarize, workedMin } from "./hours";
 import { nextDue } from "./dates";
 import { cell } from "./csv";
 
@@ -173,5 +173,22 @@ describe("commute", () => {
     const s = summarize({ month: "2026-12", days, prevDays: [{ date: "2026-11-05", ...d("full", "09:00", "18:00"), commute: 420 }], today: "2026-12-18", targetDailyMin: 480 });
     expect([s.commuteToDate, s.commuteDays, s.travelToDate, s.travelPrev, s.travelMonth]).toEqual([840, 2, 1220, 420, 1220]);
     expect(s.places).toEqual([{ place: "Clinic B", visits: 1, expense: 380 }]);
+  });
+});
+
+describe("live day and break buttons", () => {
+  it("open day counts up to now", () => expect(workedMin(liveEnd(d("full", "09:00"), "11:00"))).toBe(120));
+  it("a running break is not counted as work", () => expect(workedMin(liveEnd(d("full", "09:00", undefined, "10:00"), "11:30"))).toBe(60));
+  it("finished day is left alone", () => {
+    const x = d("full", "09:00", "17:00", "12:00");
+    expect(liveEnd(x, "20:00")).toBe(x);
+  });
+  it("start break", () => expect(breakStep({ start: "09:00", end: null, breakStart: null, breakEnd: null }, "12:00")).toEqual({ breakStart: "12:00", breakEnd: null, msg: "Break started at 12:00" }));
+  it("end break", () => expect(breakStep({ start: "09:00", end: null, breakStart: "12:00", breakEnd: null }, "12:45")).toEqual({ breakStart: "12:00", breakEnd: "12:45", msg: "Break ended at 12:45" }));
+  it("ending in the same minute cancels the break", () => expect(breakStep({ start: "09:00", end: null, breakStart: "12:00", breakEnd: null }, "12:00")).toEqual({ breakStart: null, breakEnd: null, msg: "Break cancelled" }));
+  it("no button before clock in, after clock out or once a break is done", () => {
+    expect(breakStep({ start: null, end: null, breakStart: null, breakEnd: null }, "12:00")).toBeNull();
+    expect(breakStep({ start: "09:00", end: "18:00", breakStart: null, breakEnd: null }, "19:00")).toBeNull();
+    expect(breakStep({ start: "09:00", end: null, breakStart: "12:00", breakEnd: "13:00" }, "14:00")).toBeNull();
   });
 });

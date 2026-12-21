@@ -8,7 +8,7 @@ import { api, refresh, useEvents, useMe, useTasks, useWork } from "@/lib/client/
 import { cn, nowHM, todayIn } from "@/lib/client/util";
 import { addDays } from "date-fns";
 import { fmtHM, monthOf, parseYmd, ymd } from "@/lib/dates";
-import { workedMin } from "@/lib/hours";
+import { breakStep, liveEnd, workedMin } from "@/lib/hours";
 import { useMedia } from "@/lib/client/useMedia";
 import { parseQuick } from "@/lib/quickadd";
 import { TaskDialog } from "./TaskDialog";
@@ -76,7 +76,7 @@ export function TodayView() {
   const label = new Date(`${today}T00:00`).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" });
   const target = me?.settings.targetDailyMin ?? 480;
   const now = nowHM(tz);
-  const worked = day?.start ? workedMin({ ...day, end: day.end ?? (now > day.start ? now : day.start) }) : 0;
+  const worked = day?.start ? workedMin(liveEnd(day, now)) : 0;
   const left = Math.max(0, target - worked);
   const evs = ev?.events ?? [];
   const todayEvents = evs.filter((e) => e.start.slice(0, 10) <= today);
@@ -88,7 +88,7 @@ export function TodayView() {
   const week = Array.from({ length: 7 }, (_, i) => {
     const date = ymd(addDays(first, i));
     const d = byDate.get(date);
-    const min = d?.start ? workedMin({ ...d, end: d.end ?? (date === today ? (now > d.start ? now : d.start) : d.start) }) : 0;
+    const min = d?.start ? workedMin(date === today ? liveEnd(d, now) : { ...d, end: d.end ?? d.start }) : 0;
     return { date, min, dow: parseYmd(date).toLocaleDateString("en-GB", { weekday: "narrow" }), office: !!d?.atOffice };
   });
   const weekMin = week.reduce((a, d) => a + d.min, 0);
@@ -103,10 +103,17 @@ export function TodayView() {
 
   async function clock() {
     const starting = !day?.start;
-    const body = { kind: day?.kind === "half" ? "half" : "full", atOffice: day?.atOffice ?? false, visits: day?.visits ?? [], leaveType: day?.leaveType ?? null, start: day?.start ?? now, end: starting ? null : now, breakStart: day?.breakStart ?? null, breakEnd: day?.breakEnd ?? null, note: day?.note ?? "" };
+    const body = { kind: day?.kind === "half" ? "half" : "full", atOffice: day?.atOffice ?? false, visits: day?.visits ?? [], leaveType: day?.leaveType ?? null, start: day?.start ?? now, end: starting ? null : now, breakStart: day?.breakStart ?? null, breakEnd: day?.breakStart && !day.breakEnd && !starting ? now : day?.breakEnd ?? null, note: day?.note ?? "" };
     await api(`/api/work/${today}`, "PUT", body);
     await refresh("/api/work");
     toast(starting ? `Day started at ${body.start}` : `Day ended at ${body.end}`);
+  }
+  const brk = day ? breakStep(day, now) : null;
+  async function toggleBreak() {
+    if (!day || !brk) return;
+    await api(`/api/work/${today}`, "PUT", { kind: day.kind === "half" ? "half" : "full", atOffice: day.atOffice, visits: day.visits, leaveType: day.leaveType ?? null, start: day.start, end: null, breakStart: brk.breakStart, breakEnd: brk.breakEnd, note: day.note });
+    await refresh("/api/work");
+    toast(brk.msg);
   }
   async function add(e: React.FormEvent) {
     e.preventDefault();
@@ -159,7 +166,7 @@ export function TodayView() {
             <div className="flex items-end gap-2"><p className="mono text-[30px] leading-9 font-semibold">{fmtHM(worked)}</p><p className="text-xs leading-4 text-text-2">{day?.start ? `${day.end ? "worked" : "worked, since"} ${day.start}` : "worked"}</p></div>
             <div className="h-1.5 overflow-hidden rounded-full bg-hover" role="progressbar" aria-label="Progress to daily target" aria-valuemin={0} aria-valuemax={target} aria-valuenow={Math.min(worked, target)}><div className="h-full rounded-full bg-ink transition-[width] duration-300" style={{ width: `${Math.min(100, (worked / target) * 100)}%` }} /></div>
             <p className="text-xs leading-4 text-text-2">{left > 0 ? `${fmtHM(left)} to reach the ${fmtHM(target)} target` : "Target reached"}</p>
-            <div className="flex gap-2"><Button variant="primary" onClick={clock}>{!day?.start ? "Clock in" : !day.end ? "Clock out" : "Update end"}</Button><Link href="/work" className="press inline-flex h-9 items-center rounded-control border border-edge bg-surface px-4 text-sm font-medium hover:bg-hover">Edit day</Link></div>
+            <div className="flex gap-2"><Button variant="primary" onClick={clock}>{!day?.start ? "Clock in" : !day.end ? "Clock out" : "Update end"}</Button>{brk && <Button onClick={toggleBreak}>{day?.breakStart ? "End break" : "Start break"}</Button>}<Link href="/work" className="press inline-flex h-9 items-center rounded-control border border-edge bg-surface px-4 text-sm font-medium hover:bg-hover">Edit day</Link></div>
           </section>
           <section className="flex flex-col gap-3 rounded-card bg-surface p-4 shadow-1" aria-label="This week">
             <div className="flex items-center justify-between"><h2 className="text-sm font-medium">This week</h2><p className="mono text-xs text-text-2">{fmtHM(weekMin)}</p></div>

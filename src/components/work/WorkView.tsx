@@ -8,7 +8,7 @@ import { toast } from "@/components/ui/Toast";
 import { api, refresh, useMe, useWork } from "@/lib/client/api";
 import { cn, nowHM, todayIn } from "@/lib/client/util";
 import { daysInMonth, fmtHM, monthOf, shiftMonth } from "@/lib/dates";
-import { breakdown, NO_PAY, summarize, workedMin, type PayCfg } from "@/lib/hours";
+import { breakdown, breakStep, liveEnd, NO_PAY, summarize, workedMin, type PayCfg } from "@/lib/hours";
 import { DayPanel } from "./DayPanel";
 import { HoursChart } from "./HoursChart";
 import { PayCard } from "./PayCard";
@@ -37,7 +37,7 @@ export function WorkView() {
   const byDate = useMemo(() => new Map(raw.map((d) => [d.date, d])), [raw]);
   const now = nowHM(tz);
   // A day that is still open counts up to now, so the totals match the Today card.
-  const days = useMemo(() => raw.map((d) => (d.date === today && d.start && !d.end && d.kind !== "leave" ? { ...d, end: now > d.start ? now : d.start } : d)), [raw, today, now]);
+  const days = useMemo(() => raw.map((d) => (d.date === today && d.kind !== "leave" ? liveEnd(d, now) : d)), [raw, today, now]);
   const effByDate = useMemo(() => new Map(days.map((d) => [d.date, d])), [days]);
   const sum = useMemo(() => summarize({ month: m, days, prevDays: data?.prevDays ?? [], today, targetDailyMin: target, pay: cfg }), [m, days, data, today, target, cfg]);
   const len = daysInMonth(m);
@@ -50,10 +50,17 @@ export function WorkView() {
   async function clock() {
     const base: WorkDayView = td ?? { date: today, kind: "full", atOffice: false, commute: 0, visits: [], start: null, end: null, breakStart: null, breakEnd: null, note: "", leaveType: null };
     const starting = !base.start;
-    const d = { kind: base.kind === "half" ? "half" : "full", atOffice: base.atOffice, commute: base.commute, visits: base.visits, leaveType: base.leaveType ?? null, start: base.start ?? nowHM(tz), end: starting ? null : nowHM(tz), breakStart: base.breakStart, breakEnd: base.breakEnd, note: base.note };
+    const d = { kind: base.kind === "half" ? "half" : "full", atOffice: base.atOffice, commute: base.commute, visits: base.visits, leaveType: base.leaveType ?? null, start: base.start ?? nowHM(tz), end: starting ? null : nowHM(tz), breakStart: base.breakStart, breakEnd: base.breakStart && !base.breakEnd && !starting ? nowHM(tz) : base.breakEnd, note: base.note };
     await api(`/api/work/${today}`, "PUT", d);
     await refresh("/api/work");
     toast(starting ? `Day started at ${d.start}` : `Day ended at ${d.end}`);
+  }
+  const brk = td ? breakStep(td, now) : null;
+  async function toggleBreak() {
+    if (!td || !brk) return;
+    await api(`/api/work/${today}`, "PUT", { kind: td.kind === "half" ? "half" : "full", atOffice: td.atOffice, commute: td.commute, visits: td.visits, leaveType: td.leaveType ?? null, start: td.start, end: null, breakStart: brk.breakStart, breakEnd: brk.breakEnd, note: td.note });
+    await refresh("/api/work");
+    toast(brk.msg);
   }
   const clockLabel = !td?.start ? "Start day" : !td.end ? "End day" : "Update end time";
 
@@ -84,9 +91,10 @@ export function WorkView() {
         <span className="min-w-28 text-center text-sm font-semibold sm:min-w-32">{label}</span>
         <IconButton label="Next month" onClick={() => setMonth(shiftMonth(m, 1))}><Icon name="right" /></IconButton>
         </div>
-        <div className="ml-auto flex gap-2 max-sm:order-2">
+        <div className="ml-auto flex flex-wrap justify-end gap-2 max-sm:order-2">
           <a href={`/api/export?kind=work&month=${m}`} className="press inline-flex h-9 items-center rounded-control border border-edge bg-surface px-4 text-sm font-medium hover:bg-hover">Export<span className="max-sm:hidden">&nbsp;CSV</span></a>
           <Button onClick={() => setMarking(true)}><Icon name="calendar" />Mark days</Button>
+          {brk && <Button onClick={toggleBreak}>{td?.breakStart ? "End break" : "Start break"}</Button>}
           <Button variant="primary" onClick={clock}>{clockLabel}</Button>
         </div>
       </header>
