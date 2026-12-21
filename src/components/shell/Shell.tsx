@@ -5,6 +5,7 @@ import { MotionConfig, motion } from "motion/react";
 import { Icon, type IconName } from "@/components/ui/Icon";
 import { Logo } from "@/components/ui/Logo";
 import { Toaster } from "@/components/ui/Toast";
+import { SignOut } from "./SignOut";
 import { ClickFX } from "@/components/fx/ClickFX";
 import { useMe } from "@/lib/client/api";
 import { cn } from "@/lib/client/util";
@@ -51,6 +52,7 @@ function Sidebar({ path }: { path: string }) {
       <nav aria-label="Secondary" className="mt-auto flex flex-col gap-1">
         <Link href="/tasks?archive=1" className="press flex h-9 items-center gap-2 rounded-control px-3 text-sm text-text-2 hover:bg-hover"><Icon name="archive" size={16} />Archive</Link>
         <NavItem href="/settings" label="Settings" icon="settings" on={path.startsWith("/settings")} motionId="nav-on-2" />
+        <SignOut nav />
       </nav>
     </aside>
   );

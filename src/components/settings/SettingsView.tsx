@@ -1,8 +1,7 @@
 "use client";
 import { useMemo, useState } from "react";
-import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/Button";
-import { Dialog } from "@/components/ui/Dialog";
+import { SignOut } from "@/components/shell/SignOut";
 import { TimePicker } from "@/components/ui/TimePicker";
 import { Dropdown } from "@/components/ui/Dropdown";
 import { Field, Input, Toggle } from "@/components/ui/Field";
@@ -42,29 +41,6 @@ function applyTheme(t: Theme) {
   setTimeout(() => root.classList.remove("theme-fade"), 220);
 }
 
-function SignOut() {
-  const router = useRouter();
-  const [open, setOpen] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const go = async () => {
-    setBusy(true);
-    try { await api("/api/auth/logout", "POST"); router.replace("/login"); router.refresh(); }
-    catch { setBusy(false); toast("Could not sign out. Try again."); }
-  };
-  return (
-    <div>
-      <Button onClick={() => setOpen(true)}><Icon name="logout" />Sign out</Button>
-      <Dialog open={open} onClose={() => !busy && setOpen(false)} title="Sign out?">
-        <p className="text-sm text-text-2">You will need to sign in with Google again to get back in.</p>
-        <div className="mt-5 flex justify-end gap-2">
-          <Button variant="ghost" onClick={() => setOpen(false)} disabled={busy}>Cancel</Button>
-          <Button variant="primary" onClick={go} disabled={busy}>{busy ? "Signing out" : "Sign out"}</Button>
-        </div>
-      </Dialog>
-    </div>
-  );
-}
-
 export function SettingsView() {
   const { data: me } = useMe();
   const [err] = useState(() => { if (typeof window === "undefined") return ""; const e = new URLSearchParams(window.location.search).get("error"); return e ? (ERR[e] ?? ERR.oauth) : ""; });
@@ -72,7 +48,7 @@ export function SettingsView() {
   const exp = (k: string, f: string, month?: boolean) => <a key={k + f} href={`/api/export?kind=${k}&format=${f}${month ? `&month=${new Date().toISOString().slice(0, 7)}` : ""}`} className="press inline-flex h-9 items-center rounded-control border border-edge bg-surface px-4 text-sm font-medium whitespace-nowrap hover:bg-hover">Export {f.toUpperCase()}</a>;
   return (
     <div className="mx-auto flex max-w-[1180px] flex-col gap-4 lg:h-[calc(100dvh-72px)]">
-      <header className="page-head"><h1 className="text-2xl leading-[30px] font-semibold">Settings</h1></header>
+      <header className="page-head flex items-center justify-between gap-3"><h1 className="text-2xl leading-[30px] font-semibold">Settings</h1><div className="md:hidden"><SignOut /></div></header>
       {err && <p role="alert" className="rounded-control bg-accent-tint px-3 py-2 text-sm text-accent-text">{err}</p>}
       <div className="grid items-start gap-4 lg:min-h-0 lg:flex-1 lg:grid-cols-[minmax(0,1fr)_380px] lg:grid-rows-[minmax(0,1fr)] lg:items-stretch">
         <div className="no-native-scroll -m-2 flex min-w-0 flex-col gap-4 p-2 lg:h-full lg:overflow-y-auto lg:[&>*]:shrink-0">
@@ -86,7 +62,6 @@ export function SettingsView() {
           <Card title="Your data">
             {([["tasks", "Tasks", false], ["work", "Work, this month", true]] as const).map(([k, l, mo]) => <div key={k} className="flex flex-wrap items-center justify-between gap-2"><span className="text-sm">{l}</span><span className="flex gap-2">{exp(k, "csv", mo)}{exp(k, "json", mo)}</span></div>)}
           </Card>
-          <Card title="Session"><SignOut /></Card>
         </div>
       </div>
     </div>
