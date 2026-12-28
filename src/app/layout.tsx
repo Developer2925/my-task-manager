@@ -14,7 +14,13 @@ export const metadata: Metadata = {
   description: "Tasks, calendars on every Google account, and a work sheet with hours and pay.",
   appleWebApp: { capable: true, title: "tasky", statusBarStyle: "default" },
 };
-export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover", maximumScale: 1, userScalable: false, themeColor: "#C33B22" };
+// Browser and status bar colour = the page background, so the bars never show a brand colour. A forced theme wins over the system one.
+const BAR = { light: "#F4F3F0", dark: "#161512" };
+export async function generateViewport(): Promise<Viewport> {
+  const t = (await cookies()).get("theme")?.value;
+  const themeColor = t === "light" ? BAR.light : t === "dark" ? BAR.dark : [{ media: "(prefers-color-scheme: light)", color: BAR.light }, { media: "(prefers-color-scheme: dark)", color: BAR.dark }];
+  return { width: "device-width", initialScale: 1, viewportFit: "cover", maximumScale: 1, userScalable: false, themeColor };
+}
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const t = (await cookies()).get("theme")?.value;
