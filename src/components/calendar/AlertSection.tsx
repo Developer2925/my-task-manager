@@ -43,10 +43,10 @@ export function AlertSection({ value: a, onChange, email }: { value: AlertForm; 
               {a.custom.map((r) => (
                 <li key={r.key} className="flex flex-wrap items-center gap-2">
                   <div className="w-16"><Input aria-label="Alert counter" inputMode="numeric" value={r.n} onChange={(e) => setRow(r.key, { n: e.target.value.replace(/\D/g, "").slice(0, 4) })} className="text-center" /></div>
-                  <div className="w-28"><Dropdown<Unit> label="Alert unit" value={r.unit} onChange={(v) => setRow(r.key, { unit: v })} options={UNIT_OPTIONS} /></div>
-                  <span className="text-sm text-text-2">before</span>
-                  <Segmented<Channel> label="Alert type" className="ml-auto" value={r.channel} onChange={(v) => setRow(r.key, { channel: v })} options={CHANNEL_OPTIONS} />
-                  <button type="button" aria-label="Remove alert" onClick={() => onChange({ ...a, custom: a.custom.filter((x) => x.key !== r.key) })} className="press flex size-9 items-center justify-center rounded-control text-text-2 hover:bg-hover pointer-coarse:size-11"><Icon name="x" /></button>
+                  <div className="min-w-0 flex-1 sm:w-28 sm:flex-none"><Dropdown<Unit> label="Alert unit" value={r.unit} onChange={(v) => setRow(r.key, { unit: v })} options={UNIT_OPTIONS} /></div>
+                  <span className="shrink-0 text-sm text-text-2">before</span>
+                  <Segmented<Channel> label="Alert type" className="order-2 w-full sm:order-none sm:ml-auto sm:w-auto" value={r.channel} onChange={(v) => setRow(r.key, { channel: v })} options={CHANNEL_OPTIONS} />
+                  <button type="button" aria-label="Remove alert" onClick={() => onChange({ ...a, custom: a.custom.filter((x) => x.key !== r.key) })} className="press order-1 flex size-9 shrink-0 items-center justify-center rounded-control text-text-2 hover:bg-hover sm:order-none pointer-coarse:size-11"><Icon name="x" /></button>
                 </li>
               ))}
             </ul>
