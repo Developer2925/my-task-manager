@@ -1,4 +1,4 @@
-import webpush from "web-push";
+import { sendNotification, setVapidDetails } from "web-push";
 import { z } from "zod";
 import { env } from "./env";
 
@@ -30,9 +30,9 @@ export interface PushPayload { title: string; body: string; url: string }
 
 /** Returns "gone" when the browser dropped the subscription, so it can be deleted. */
 export async function sendPush(sub: PushSubInput, payload: PushPayload): Promise<"ok" | "gone"> {
-  webpush.setVapidDetails(env.vapidSubject, env.vapidPublic, env.vapidPrivate);
+  setVapidDetails(env.vapidSubject, env.vapidPublic, env.vapidPrivate);
   try {
-    await webpush.sendNotification(sub, JSON.stringify(payload), { TTL: 3600, urgency: "high" });
+    await sendNotification(sub, JSON.stringify(payload), { TTL: 3600, urgency: "high" });
     return "ok";
   } catch (e) {
     const code = (e as { statusCode?: number }).statusCode;
