@@ -137,7 +137,9 @@
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
 }
 
-html { background: var(--page); color: var(--text); }
+html { background: var(--page); color: var(--text); touch-action: manipulation; }
+/* iOS zooms the page when a field under 16px gets focus. */
+@media (pointer: coarse) { input, textarea, select { font-size: 16px; } }
 body {
   font-family: var(--font-sans), system-ui, sans-serif;
   font-size: 14px;
