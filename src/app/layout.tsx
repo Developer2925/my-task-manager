@@ -9,8 +9,9 @@ const mono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
 export const metadata: Metadata = {
   title: { default: "My Task Manager", template: "%s · My Task Manager" },
   description: "Tasks, calendars on every Google account, and a work sheet with hours and pay.",
+  appleWebApp: { capable: true, title: "Tasks", statusBarStyle: "default" },
 };
-export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover" };
+export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover", themeColor: "#C33B22" };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const t = (await cookies()).get("theme")?.value;

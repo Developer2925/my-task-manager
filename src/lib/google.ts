@@ -3,6 +3,7 @@ import { open, seal } from "./crypto";
 import { Account, type IAccount } from "./models";
 import { HttpError } from "./guard";
 import { randomUUID } from "node:crypto";
+import type { AlertCfg } from "./alerts";
 import { needsMeet, privateProps, readProps, skipAbsentClears, type EventExtras, type Meeting, type TimeUnset } from "./eventProps";
 import type { HydratedDocument, Types } from "mongoose";
 
@@ -124,6 +125,7 @@ export interface AppEvent {
   timeUnset?: TimeUnset;
   cancelled?: boolean;
   done?: boolean;
+  alerts?: AlertCfg[];
   hostOther?: boolean;
 }
 type GEvent = { id: string; summary?: string; description?: string; location?: string; start: { date?: string; dateTime?: string }; end: { date?: string; dateTime?: string }; htmlLink?: string; hangoutLink?: string; status?: string; extendedProperties?: { private?: Record<string, string> }; colorId?: string };
@@ -191,6 +193,11 @@ async function inCalendarZone(a: AccDoc, calId: string, i: EventInput): Promise<
   if (i.allDay !== false || !i.start) return i;
   const c = await g<{ timeZone?: string }>(a, `/calendars/${enc(calId)}`).catch(() => null);
   return c?.timeZone ? { ...i, timeZone: c.timeZone } : i;
+}
+/** The calendar's own time zone, for placing all-day and offset-less starts in time. */
+export async function calendarZone(a: AccDoc, calId: string): Promise<string> {
+  const c = await g<{ timeZone?: string }>(a, `/calendars/${enc(calId)}`).catch(() => null);
+  return c?.timeZone ?? "UTC";
 }
 export const insertEvent = async (a: AccDoc, calId: string, i: EventInput) =>
   norm(a, calId, await g<GEvent>(a, `/calendars/${enc(calId)}/events${MEET_QS}`, { method: "POST", body: JSON.stringify(toGoogle(await inCalendarZone(a, calId, i))) }));

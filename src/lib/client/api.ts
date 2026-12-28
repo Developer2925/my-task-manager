@@ -1,6 +1,6 @@
 "use client";
 import useSWR, { mutate, type SWRConfiguration } from "swr";
-import type { EventView, ExpenseView, Me, TaskView, WorkDayView } from "../types";
+import type { EventView, ExpenseView, Me, NotificationView, TaskView, WorkDayView } from "../types";
 
 export class ApiError extends Error {
   constructor(
@@ -30,6 +30,8 @@ const fetcher = <T,>(p: string) => api<T>(p);
 const opts: SWRConfiguration = { revalidateOnFocus: true, dedupingInterval: 2000 };
 
 export const useMe = () => useSWR<Me>("/api/me", fetcher, opts);
+/** `poll` keeps the unread count fresh while the app is open; the page itself shares the same cached data. */
+export const useNotifications = (poll = false) => useSWR<{ unread: number; items: NotificationView[] }>("/api/notifications", fetcher, poll ? { ...opts, refreshInterval: 60_000 } : opts);
 export const useTasks = (q = "") => useSWR<{ tasks: TaskView[] }>(`/api/tasks${q}`, fetcher, opts);
 export const useExpenses = (month: string) => useSWR<{ expenses: ExpenseView[] }>(`/api/expenses?month=${month}`, fetcher, opts);
 export const useWork = (month: string) => useSWR<{ days: WorkDayView[]; prevDays: WorkDayView[] }>(`/api/work?month=${month}`, fetcher, opts);

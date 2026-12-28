@@ -260,6 +260,78 @@ export interface IWorkDay {
   note: string;
 }
 
+// A scheduled alert: one row per (event, offset, channel). Holds only what is needed to deliver it; the event itself stays in Google.
+const alertSchema = mk({
+  userId: { type: oid, required: true },
+  accountId: { type: oid, required: true },
+  eventKey: { type: String, required: true }, // accountId|calendarId|eventId
+  eventTitle: { type: String, default: "", maxlength: 300 },
+  eventStart: { type: String, required: true }, // as Google gave it
+  allDay: { type: Boolean, default: false },
+  minutes: { type: Number, required: true },
+  channel: { type: String, enum: ["app", "email"], required: true },
+  fireAt: { type: Date, required: true },
+  sentAt: Date,
+  attempts: { type: Number, default: 0 },
+  purgeAt: { type: Date, required: true }, // removed a week after the event
+});
+alertSchema.index({ userId: 1, eventKey: 1, minutes: 1, channel: 1 }, { unique: true });
+alertSchema.index({ sentAt: 1, fireAt: 1 });
+alertSchema.index({ purgeAt: 1 }, { expireAfterSeconds: 0 });
+
+const notificationSchema = mk({
+  userId: { type: oid, required: true },
+  title: { type: String, default: "", maxlength: 300 },
+  body: { type: String, default: "", maxlength: 300 },
+  readAt: Date,
+  createdAt: { type: Date, default: () => new Date() },
+});
+notificationSchema.index({ userId: 1, createdAt: -1 });
+notificationSchema.index({ createdAt: 1 }, { expireAfterSeconds: 60 * 24 * 3600 });
+
+const pushSubSchemaDef = mk(
+  {
+    userId: { type: oid, required: true, index: true },
+    endpoint: { type: String, required: true, unique: true },
+    p256dh: { type: String, required: true },
+    auth: { type: String, required: true },
+    userAgent: { type: String, default: "", maxlength: 200 },
+  },
+  { timestamps: true },
+);
+
+export interface IAlert {
+  _id: Types.ObjectId;
+  userId: Types.ObjectId;
+  accountId: Types.ObjectId;
+  eventKey: string;
+  eventTitle: string;
+  eventStart: string;
+  allDay: boolean;
+  minutes: number;
+  channel: "app" | "email";
+  fireAt: Date;
+  sentAt?: Date | null;
+  attempts: number;
+  purgeAt: Date;
+}
+export interface INotification {
+  _id: Types.ObjectId;
+  userId: Types.ObjectId;
+  title: string;
+  body: string;
+  readAt?: Date | null;
+  createdAt: Date;
+}
+export interface IPushSub {
+  _id: Types.ObjectId;
+  userId: Types.ObjectId;
+  endpoint: string;
+  p256dh: string;
+  auth: string;
+  userAgent: string;
+}
+
 const get = <T>(name: string, schema: Schema): Model<T> => (models[name] as Model<T>) ?? model<T>(name, schema);
 
 export const User = get<IUser>("User", userSchema);
@@ -267,3 +339,6 @@ export const Account = get<IAccount>("Account", accountSchema);
 export const Task = get<ITask>("Task", taskSchema);
 export const WorkDay = get<IWorkDay>("WorkDay", workDaySchema);
 export const Expense = get<IExpense>("Expense", expenseSchema);
+export const Alert = get<IAlert>("Alert", alertSchema);
+export const Notification = get<INotification>("Notification", notificationSchema);
+export const PushSub = get<IPushSub>("PushSub", pushSubSchemaDef);

@@ -1,6 +1,7 @@
 import { route, body, HttpError } from "@/lib/guard";
 import { Account } from "@/lib/models";
-import { findAccount, insertEvent, listEvents, type AppEvent } from "@/lib/google";
+import { calendarZone, findAccount, insertEvent, listEvents, type AppEvent } from "@/lib/google";
+import { alertsByEvent, eventKey, syncAlerts } from "@/lib/alertStore";
 import { eventBody } from "@/lib/schemas";
 import { DATE_RE } from "@/lib/dates";
 
@@ -15,8 +16,10 @@ export const GET = route(async (req, { uid }) => {
     a.calendars.filter((c) => c.selected).map((c) => listEvents(a, c.calId, from, to).then((e) => ({ e }), (err: Error) => ({ err: { accountId: String(a._id), calendarId: c.calId, message: err.message } }))),
   );
   const res = await Promise.all(jobs);
+  const events = res.flatMap((r) => ("e" in r ? r.e : [])) as AppEvent[];
+  const alerts = await alertsByEvent(uid, events.map((e) => eventKey(e.accountId, e.calendarId, e.id)));
   return {
-    events: res.flatMap((r) => ("e" in r ? r.e : [])) as AppEvent[],
+    events: events.map((e) => { const al = alerts.get(eventKey(e.accountId, e.calendarId, e.id)); return al ? { ...e, alerts: al } : e; }),
     errors: res.flatMap((r) => ("err" in r ? [r.err] : [])),
   };
 });
@@ -26,5 +29,7 @@ export const POST = route(async (req, { uid }) => {
   const a = await findAccount(uid, b.accountId);
   const cal = a.calendars.find((c) => c.calId === b.calendarId);
   if (!cal || !["owner", "writer"].includes(cal.accessRole)) throw new HttpError(400, "Calendar is not writable");
-  return Response.json({ event: await insertEvent(a, b.calendarId, b) }, { status: 201 });
+  const event = await insertEvent(a, b.calendarId, b);
+  await syncAlerts(uid, a._id, b.calendarId, event, b.alerts, () => calendarZone(a, b.calendarId));
+  return Response.json({ event }, { status: 201 });
 });

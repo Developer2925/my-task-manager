@@ -29,6 +29,25 @@ export const env = {
   get googleOn() {
     return Boolean(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET);
   },
+  // Alerts: scheduler secret, Brevo email, Web Push keys. All optional; a feature without its keys stays off.
+  get cronSecret() {
+    return process.env.CRON_SECRET ?? "";
+  },
+  get brevoKey() {
+    return process.env.BREVO_API_KEY ?? "";
+  },
+  get brevoSender() {
+    return process.env.BREVO_SENDER_EMAIL ?? "";
+  },
+  get vapidPublic() {
+    return process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY ?? "";
+  },
+  get vapidPrivate() {
+    return process.env.VAPID_PRIVATE_KEY ?? "";
+  },
+  get vapidSubject() {
+    return process.env.VAPID_SUBJECT ?? "";
+  },
   // Dev sign-in exists only outside production, without Google credentials, and on a local URL.
   get devLogin() {
     return !prod && !this.googleOn && /^http:\/\/(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/.test(this.appUrl);

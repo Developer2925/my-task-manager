@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { alertsSchema } from "./alerts";
 import { DATE_RE, MONTH_RE, TIME_RE } from "./dates";
 import { EVENT_COLOR_IDS, HEX_RE } from "./palette";
 import { MEETINGS } from "./eventProps";
@@ -141,7 +142,8 @@ export const eventBody = z.strictObject({
   timeUnset: z.enum(["all", "end"]).nullable().optional(),
   hostOther: z.boolean().nullable().optional(), // Meet only: someone else hosts
   cancelled: z.boolean().nullable().optional(),
-  done: z.boolean().nullable().optional(), // marked as done; kept in a private event property // kept in a private event property
+  done: z.boolean().nullable().optional(), // marked as done; kept in a private event property
+  alerts: alertsSchema.optional(), // [] turns alerts off; left out keeps them. Stored in our database, not in Google. // kept in a private event property
 });
 export const eventPatch = eventBody.omit({ accountId: true, calendarId: true }).partial();
 

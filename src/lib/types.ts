@@ -119,5 +119,8 @@ export interface EventView {
   timeUnset?: import("./eventProps").TimeUnset;
   cancelled?: boolean;
   done?: boolean;
+  alerts?: import("./alerts").AlertCfg[];
   hostOther?: boolean;
 }
+
+export interface NotificationView { id: string; title: string; body: string; createdAt: string; read: boolean }

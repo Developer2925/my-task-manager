@@ -16,12 +16,14 @@ import { fromWire, timesError, toWire } from "@/lib/eventTime";
 import type { Meeting } from "@/lib/eventProps";
 import type { EventView, Me } from "@/lib/types";
 import { MEETING_OPTIONS, MeetingIcon } from "./Meeting";
+import { AlertSection } from "./AlertSection";
+import { fromAlerts, OFF, toAlerts, type AlertForm } from "@/lib/alertForm";
 
 const writable = (r: string) => r === "owner" || r === "writer";
 
 export interface EventPreset { date: string; endDate?: string; allDay?: boolean; start?: string; end?: string }
 
-type Form = { colorId: string | null; title: string; accountId: string; calendarId: string; allDay: boolean; sDate: string; eDate: string; sTime: string; eTime: string; location: string; description: string; meeting: Meeting | null; meetingUrl: string; meetingId: string; meetingPass: string; cancelled: boolean; done: boolean; hostOther: boolean };
+type Form = { colorId: string | null; title: string; accountId: string; calendarId: string; allDay: boolean; sDate: string; eDate: string; sTime: string; eTime: string; location: string; description: string; meeting: Meeting | null; meetingUrl: string; meetingId: string; meetingPass: string; cancelled: boolean; done: boolean; hostOther: boolean; alerts: AlertForm };
 
 function initForm(me: Me, event: EventView | null, preset?: EventPreset): Form {
   if (event)
@@ -29,11 +31,11 @@ function initForm(me: Me, event: EventView | null, preset?: EventPreset): Form {
       colorId: event.colorId ?? null, title: event.title, accountId: event.accountId, calendarId: event.calendarId, ...fromWire(event),
       location: event.location, description: event.description,
       meeting: event.meeting ?? null, meetingUrl: event.meeting === "teams" || event.meeting === "zoom" || (event.meeting === "meet" && event.hostOther) ? (event.meetingUrl ?? "") : "", hostOther: !!event.hostOther,
-      meetingId: event.meetingId ?? "", meetingPass: event.meetingPass ?? "", cancelled: !!event.cancelled, done: !!event.done,
+      meetingId: event.meetingId ?? "", meetingPass: event.meetingPass ?? "", cancelled: !!event.cancelled, done: !!event.done, alerts: fromAlerts(event.alerts),
     };
   const acc = me.primaryAccountId ?? me.accounts[0]?.id ?? "";
   const cal = me.accounts.find((a) => a.id === acc)?.calendars.find((c) => c.primary && writable(c.accessRole))?.calId ?? "";
-  return { colorId: null, title: "", accountId: acc, calendarId: cal, allDay: preset?.allDay ?? false, sDate: preset?.date ?? "", eDate: preset?.endDate ?? preset?.date ?? "", sTime: preset?.start ?? "09:00", eTime: preset?.end ?? "10:00", location: "", description: "", meeting: null, meetingUrl: "", meetingId: "", meetingPass: "", cancelled: false, done: false, hostOther: false };
+  return { colorId: null, title: "", accountId: acc, calendarId: cal, allDay: preset?.allDay ?? false, sDate: preset?.date ?? "", eDate: preset?.endDate ?? preset?.date ?? "", sTime: preset?.start ?? "09:00", eTime: preset?.end ?? "10:00", location: "", description: "", meeting: null, meetingUrl: "", meetingId: "", meetingPass: "", cancelled: false, done: false, hostOther: false, alerts: OFF };
 }
 
 export function EventDialog({ event, preset, open, onClose }: { event: EventView | null; preset?: EventPreset; open: boolean; onClose: () => void }) {
@@ -65,10 +67,12 @@ function EventForm({ me, event, preset, onClose }: { me: Me; event: EventView | 
     const typed = f.meeting === "teams" || f.meeting === "zoom" || (f.meeting === "meet" && f.hostOther);
     const url = typed ? f.meetingUrl.trim() : "";
     if (linked && url && !/^https:\/\/\S+$/.test(url)) return setErr("The meeting link must start with https://");
+    const al = toAlerts(f.alerts);
+    if (al.error) return setErr(al.error);
     const t = toWire(f);
     const time = t.allDay ? { allDay: true, start: t.start, end: t.end } : { allDay: false, start: t.start, end: t.end, timeZone: zoneOf(me?.settings.timeZone) };
     // Meet: the link already on the event is passed back, so saving never asks Google for a second one.
-    const common = { colorId: f.colorId, title: f.title.trim(), location: f.location, description: f.description, ...time, timeUnset: t.timeUnset, cancelled: f.cancelled, done: f.done, meeting: f.meeting, meetingId: linked ? f.meetingId.trim() || null : null, meetingPass: linked ? f.meetingPass.trim() || null : null, hostOther: f.meeting === "meet" && f.hostOther, meetingUrl: !linked ? null : typed ? url || null : event && !event.hostOther ? (event.meetingUrl ?? null) : null };
+    const common = { colorId: f.colorId, title: f.title.trim(), location: f.location, description: f.description, ...time, timeUnset: t.timeUnset, cancelled: f.cancelled, done: f.done, alerts: al.alerts, meeting: f.meeting, meetingId: linked ? f.meetingId.trim() || null : null, meetingPass: linked ? f.meetingPass.trim() || null : null, hostOther: f.meeting === "meet" && f.hostOther, meetingUrl: !linked ? null : typed ? url || null : event && !event.hostOther ? (event.meetingUrl ?? null) : null };
     setBusy(true);
     try {
       if (event) await api(`/api/events/${event.accountId}/${encodeURIComponent(event.calendarId)}/${encodeURIComponent(event.id)}`, "PATCH", common);
@@ -144,6 +148,7 @@ function EventForm({ me, event, preset, onClose }: { me: Me; event: EventView | 
         </div>
         {event && <div className="flex items-center gap-2"><Toggle checked={f.done} onChange={(v) => setF((x) => ({ ...x, done: v, cancelled: v ? false : x.cancelled }))} label="Done" /><span className="text-sm">Done</span><span className="text-xs text-text-3">Marks the event as finished.</span></div>}
         {event && <div className="flex items-center gap-2"><Toggle checked={f.cancelled} onChange={(v) => setF((x) => ({ ...x, cancelled: v, done: v ? false : x.done }))} label="Cancelled" /><span className="text-sm">Cancelled</span><span className="text-xs text-text-3">Stays on the calendar, struck through.</span></div>}
+        <AlertSection value={f.alerts} onChange={(v) => set("alerts", v)} email={acct?.email} />
         <div className="flex flex-col gap-1.5"><p className="text-xs font-medium text-text-2">Colour</p><ColorPicker custom label="Event colour" value={f.colorId} onChange={(v) => set("colorId", v)} defaultColor={acct?.color ?? 1} /><p className="text-xs text-text-3">Saved to Google Calendar. Without one, the account colour is used. A custom colour shows in this app only; Google Calendar itself keeps its default.</p></div>
         <Field label="Location" hint="Optional.">{(id) => <Input id={id} value={f.location} onChange={(e) => set("location", e.target.value)} maxLength={300} />}</Field>
         <Field label="Description" hint="Optional.">{(id) => <Textarea id={id} value={f.description} onChange={(e) => set("description", e.target.value)} maxLength={5000} />}</Field>

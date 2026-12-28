@@ -10,6 +10,7 @@ import { Icon } from "@/components/ui/Icon";
 import { Menu } from "@/components/ui/Menu";
 import { toast } from "@/components/ui/Toast";
 import { api, refresh, useMe } from "@/lib/client/api";
+import { usePush, type PushState } from "@/lib/client/push";
 import { cn, deviceTz, uid } from "@/lib/client/util";
 import { NO_PAY, type PayCfg } from "@/lib/hours";
 import type { AccountView, Block, Me, Theme } from "@/lib/types";
@@ -60,6 +61,7 @@ export function SettingsView() {
         </div>
         <div className="no-native-scroll -m-2 flex min-w-0 flex-col gap-4 p-2 lg:h-full lg:overflow-y-auto lg:[&>*]:shrink-0">
           <Appearance me={me} />
+          <PushCard />
           <WorkDefaults me={me} />
           <Card title="Your data">
             {([["tasks", "Tasks", false], ["work", "Work, this month", true]] as const).map(([k, l, mo]) => <div key={k} className="flex flex-wrap items-center justify-between gap-2"><span className="text-sm">{l}</span><span className="flex gap-2">{exp(k, "csv", mo)}{exp(k, "json", mo)}</span></div>)}
@@ -135,6 +137,33 @@ function Appearance({ me }: { me: Me }) {
             {o.label}
           </button>
         ))}
+      </div>
+    </Card>
+  );
+}
+
+const PUSH_NOTE: Record<PushState, string> = {
+  loading: "Checking this device.",
+  unsupported: "This browser cannot receive push. On iPhone, add the app to your Home Screen first (iOS 16.4 or later).",
+  unconfigured: "Push is not set up on the server yet.",
+  denied: "Notifications are blocked for this site. Allow them in the browser or phone settings, then come back.",
+  off: "Get in-app alerts on this device even when the app is closed.",
+  on: "This device gets in-app alerts when the app is closed.",
+};
+
+function PushCard() {
+  const { state, enable, disable } = usePush();
+  const [busy, setBusy] = useState(false);
+  const flip = async (v: boolean) => {
+    setBusy(true);
+    try { await (v ? enable() : disable()); toast(v ? "Push turned on" : "Push turned off"); } catch (e) { toast((e as Error).message); } finally { setBusy(false); }
+  };
+  const usable = state === "on" || state === "off";
+  return (
+    <Card title="Push notifications" hint={PUSH_NOTE[state]}>
+      <div className="flex items-center justify-between gap-3">
+        <span className="text-sm">This device</span>
+        <span className={busy || !usable ? "pointer-events-none opacity-50" : ""}><Toggle checked={state === "on"} onChange={(v) => void flip(v)} label="Push notifications on this device" /></span>
       </div>
     </Card>
   );

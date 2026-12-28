@@ -1,0 +1,33 @@
+import { readFileSync } from "node:fs";
+import { runInNewContext } from "node:vm";
+import { describe, expect, it } from "vitest";
+
+// Runs public/sw.js against a fake worker scope and fires a push at it.
+function pushed(payload: unknown) {
+  const listeners: Record<string, (e: unknown) => void> = {};
+  const shown: { title: string; opts: { data: { url: string }; body: string } }[] = [];
+  const self = {
+    addEventListener: (t: string, f: (e: unknown) => void) => { listeners[t] = f; },
+    registration: { showNotification: (title: string, opts: never) => { shown.push({ title, opts }); return Promise.resolve(); } },
+    clients: {},
+    location: { origin: "https://app.test" },
+    skipWaiting() {},
+  };
+  runInNewContext(readFileSync("public/sw.js", "utf8"), { self, URL });
+  listeners.push({ data: { json: () => payload }, waitUntil: () => {} });
+  return shown[0];
+}
+
+describe("service worker push", () => {
+  it("keeps a same-site path", () => {
+    expect(pushed({ title: "T", body: "B", url: "/notifications" }).opts.data.url).toBe("/notifications");
+  });
+  it.each(["https://evil.test", "//evil.test", "/\\evil.test", "javascript:alert(1)", 5, undefined])("falls back for %s", (url) => {
+    expect(pushed({ title: "T", body: "B", url }).opts.data.url).toBe("/notifications");
+  });
+  it("clips long text and defaults the title", () => {
+    const n = pushed({ body: "x".repeat(1000) });
+    expect(n.title).toBe("My Task Manager");
+    expect(n.opts.body).toHaveLength(240);
+  });
+});

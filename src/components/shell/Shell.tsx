@@ -7,7 +7,7 @@ import { Logo } from "@/components/ui/Logo";
 import { Toaster } from "@/components/ui/Toast";
 import { SignOut } from "./SignOut";
 import { ClickFX } from "@/components/fx/ClickFX";
-import { useMe } from "@/lib/client/api";
+import { useMe, useNotifications } from "@/lib/client/api";
 import { cn } from "@/lib/client/util";
 
 const NAV: { href: string; label: string; icon: IconName }[] = [
@@ -16,26 +16,34 @@ const NAV: { href: string; label: string; icon: IconName }[] = [
   { href: "/calendar", label: "Calendar", icon: "calendar" },
   { href: "/work", label: "Work", icon: "clock" },
   { href: "/expenses", label: "Expenses", icon: "yen" },
+  { href: "/notifications", label: "Notifications", icon: "bell" },
   { href: "/settings", label: "Settings", icon: "settings" },
 ];
 
-function NavItem({ href, label, icon, on, motionId }: { href: string; label: string; icon: IconName; on: boolean; motionId?: string }) {
+/** Unread count as a small pill. Nothing when there is none. */
+function Count({ n, className }: { n: number; className?: string }) {
+  if (n <= 0) return null;
+  return <span aria-label={`${n} unread`} className={cn("mono flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-accent px-1.5 text-[11px] leading-none font-medium text-white", className)}>{n > 99 ? "99+" : n}</span>;
+}
+
+function NavItem({ href, label, icon, on, motionId, count }: { href: string; label: string; icon: IconName; on: boolean; motionId?: string; count?: number }) {
   return (
     <Link href={href} aria-current={on ? "page" : undefined} className={cn("press relative flex h-9 items-center gap-2 rounded-control px-3 text-sm", on ? "font-medium text-text" : "text-text-2 hover:bg-hover")}>
       {on && <motion.span layoutId={motionId ?? "nav-on"} className="absolute inset-0 rounded-control bg-surface shadow-1" transition={{ type: "spring", duration: 0.3, bounce: 0.1 }} />}
       <Icon name={icon} size={16} className="relative" />
       <span className="relative">{label}</span>
+      {count ? <Count n={count} className="relative ml-auto" /> : null}
     </Link>
   );
 }
 
-function Sidebar({ path }: { path: string }) {
+function Sidebar({ path, unread }: { path: string; unread: number }) {
   const { data: me } = useMe();
   return (
     <aside className="fixed inset-y-0 left-0 hidden w-[232px] flex-col gap-6 border-r border-hairline bg-page px-4 pt-6 pb-4 md:flex">
       <Link href="/today" aria-label="My Task Manager, Today" className="press self-start rounded-control text-text"><Logo size={22} className="gap-2 text-base leading-[22px]" /></Link>
       <nav aria-label="Main" className="flex flex-col gap-1">
-        {NAV.filter((n) => n.href !== "/settings").map((n) => <NavItem key={n.href} {...n} on={path.startsWith(n.href)} />)}
+        {NAV.filter((n) => n.href !== "/settings" && n.href !== "/notifications").map((n) => <NavItem key={n.href} {...n} on={path.startsWith(n.href)} />)}
       </nav>
       <div className="flex min-h-0 flex-col gap-2">
         <p className="text-xs leading-4 font-medium text-text-3">Accounts</p>
@@ -50,6 +58,7 @@ function Sidebar({ path }: { path: string }) {
         </ul>
       </div>
       <nav aria-label="Secondary" className="mt-auto flex flex-col gap-1">
+        <NavItem href="/notifications" label="Notifications" icon="bell" on={path.startsWith("/notifications")} motionId="nav-on-3" count={unread} />
         <Link href="/tasks?archive=1" className="press flex h-9 items-center gap-2 rounded-control px-3 text-sm text-text-2 hover:bg-hover"><Icon name="archive" size={16} />Archive</Link>
         <NavItem href="/settings" label="Settings" icon="settings" on={path.startsWith("/settings")} motionId="nav-on-2" />
         <SignOut nav />
@@ -58,14 +67,15 @@ function Sidebar({ path }: { path: string }) {
   );
 }
 
-function TabBar({ path }: { path: string }) {
+function TabBar({ path, unread }: { path: string; unread: number }) {
   return (
     <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-30 flex h-[calc(64px+env(safe-area-inset-bottom))] items-center justify-around bg-surface px-2 before:pointer-events-none before:absolute before:inset-x-0 before:bottom-full before:h-6 before:bg-gradient-to-t before:from-surface before:to-transparent pb-[env(safe-area-inset-bottom)] md:hidden">
       {NAV.map((n) => {
         const on = path.startsWith(n.href);
         return (
-          <Link key={n.href} href={n.href} aria-label={n.label} title={n.label} aria-current={on ? "page" : undefined} className={cn("press flex size-12 items-center justify-center rounded-full transition-colors duration-200", on ? "text-accent-text" : "text-text-2")}>
+          <Link key={n.href} href={n.href} aria-label={n.href === "/notifications" && unread ? `${n.label}, ${unread} unread` : n.label} title={n.label} aria-current={on ? "page" : undefined} className={cn("press relative flex size-12 items-center justify-center rounded-full transition-colors duration-200", on ? "text-accent-text" : "text-text-2")}>
             <Icon name={n.icon} size={20} className={cn("transition-transform duration-200 ease-out", on && "scale-125")} />
+            {n.href === "/notifications" && unread > 0 && <Count n={unread} className="absolute top-0.5 right-0.5 h-4 min-w-4 px-1 text-[10px]" />}
           </Link>
         );
       })}
@@ -75,12 +85,13 @@ function TabBar({ path }: { path: string }) {
 
 export function Shell({ children }: { children: React.ReactNode }) {
   const path = usePathname();
+  const unread = useNotifications(true).data?.unread ?? 0;
   return (
     <MotionConfig reducedMotion="user">
       <ClickFX />
-      <Sidebar path={path} />
+      <Sidebar path={path} unread={unread} />
       <main className="min-h-dvh max-md:h-dvh max-md:overflow-y-auto max-md:overscroll-none px-4 pt-0 pb-[calc(88px+env(safe-area-inset-bottom))] md:ml-[232px] md:px-8 md:pt-0 md:pb-12">{children}</main>
-      <TabBar path={path} />
+      <TabBar path={path} unread={unread} />
       <Toaster />
     </MotionConfig>
   );
