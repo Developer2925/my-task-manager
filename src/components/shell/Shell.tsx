@@ -1,4 +1,5 @@
 "use client";
+import { useEffect } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { MotionConfig, motion } from "motion/react";
@@ -8,7 +9,7 @@ import { Toaster } from "@/components/ui/Toast";
 import { SignOut } from "./SignOut";
 import { UpdatePrompt } from "./UpdatePrompt";
 import { ClickFX } from "@/components/fx/ClickFX";
-import { useMe, useNotifications } from "@/lib/client/api";
+import { refresh, useMe, useNotifications } from "@/lib/client/api";
 import { cn } from "@/lib/client/util";
 
 const NAV: { href: string; label: string; icon: IconName }[] = [
@@ -87,6 +88,14 @@ function TabBar({ path, unread }: { path: string; unread: number }) {
 export function Shell({ children }: { children: React.ReactNode }) {
   const path = usePathname();
   const unread = useNotifications(true).data?.unread ?? 0;
+  // The service worker pings open windows when a push lands: reload the list and badge now instead of at the next poll.
+  useEffect(() => {
+    const sw = navigator.serviceWorker;
+    if (!sw) return;
+    const onMsg = (e: MessageEvent) => { if (e.data?.type === "tasky:push") void refresh("/api/notifications"); };
+    sw.addEventListener("message", onMsg);
+    return () => sw.removeEventListener("message", onMsg);
+  }, []);
   return (
     <MotionConfig reducedMotion="user">
       <ClickFX />

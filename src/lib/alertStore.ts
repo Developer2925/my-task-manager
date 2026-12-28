@@ -1,6 +1,7 @@
 import type { Types } from "mongoose";
 import { Alert } from "./models";
 import { needsZone, planAlerts, type AlertCfg } from "./alerts";
+import { publishAlert } from "./qstash";
 
 export const eventKey = (accountId: string, calendarId: string, eventId: string) => `${accountId}|${calendarId}|${eventId}`;
 
@@ -37,6 +38,10 @@ export async function syncAlerts(
       { upsert: true },
     );
   }
+  // Ask QStash to fire each pending alert at its exact second. The cron still catches any that this misses.
+  const now = new Date();
+  const pending = await Alert.find({ userId: uid, eventKey: key, sentAt: null, fireAt: { $gt: now } }, "fireAt").lean();
+  await Promise.all(pending.map((p) => publishAlert(String(p._id), p.fireAt, now)));
 }
 
 export const clearAlerts = (uid: Types.ObjectId, key: string) => Alert.deleteMany({ userId: uid, eventKey: key });

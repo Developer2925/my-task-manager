@@ -9,7 +9,11 @@ self.addEventListener("push", (e) => {
   const body = typeof d.body === "string" ? d.body.slice(0, 240) : "";
   // Only same-site paths: a payload can never send a tap to another origin. Browsers read a backslash as a slash, so "/\evil.test" is refused too.
   const url = typeof d.url === "string" && /^\/(?![\/\\])/.test(d.url) ? d.url : "/notifications";
-  e.waitUntil(self.registration.showNotification(title, { body, icon: "/icons/icon-192.png", badge: "/icons/badge-96.png", data: { url } }));
+  // Open windows refresh their list and badge on this message, so a push shows up without waiting for the next poll.
+  const tell = self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((all) => {
+    for (const c of all) { try { c.postMessage({ type: "tasky:push" }); } catch { /* window closed meanwhile */ } }
+  }).catch(() => {});
+  e.waitUntil(Promise.all([self.registration.showNotification(title, { body, icon: "/icons/icon-192.png", badge: "/icons/badge-96.png", data: { url } }), tell]));
 });
 
 self.addEventListener("notificationclick", (e) => {

@@ -177,3 +177,12 @@ Scope read: `api/notifications/delete` (new), `notificationsDelete` schema, `Not
 - The update store keeps only the previous build id in `localStorage` (not a secret). Notification titles render as React text, so no HTML injection. Settings tabs add no input and no new API.
 - Accepted: deletes are permanent with no undo. Rows hold alert text only.
 - Not covered: touch long press on a real phone, rate limiting of the delete route.
+### 2026-12-28 — inline audit, instant push refresh + exact-time alerts via QStash (diff-scoped, no agents)
+Scope read: `public/sw.js` (window message), `Shell` listener, `lib/qstash.ts`, `api/qstash/alert`, `route({ external })` in `lib/guard.ts`, `deliverById`, `syncAlerts` publish.
+- No finding. The receiver reads the raw body, checks the `Upstash-Signature` JWT first (HS256 against current or next signing key via sha256 + timingSafeEqual; `alg` must be HS256, issuer `Upstash`, `sub` must equal our own receiver URL, body hash must match, exp/nbf window with 5 s skew), and only then parses a strict `{ alertId }` body. No keys configured means every call is 401 (tested). Tests first: `lib/qstash.test.ts` (wrong key, tampered body, other URL, expired, not yet valid, alg none, malformed, empty keys).
+- `route({ external: true })` skips only the browser origin check; it is used by this one route and still needs its own signature. Auth stays off, so the handler never touches a user session.
+- Delivery stays idempotent: cron and QStash both go through the same `findOneAndUpdate` claim, so a replay, retry or overlap sends nothing twice. A moved or deleted alert makes the old scheduled call a no-op (not due, or gone). The alert id comes from a signed payload we created, the DB query is by `_id`, and delivery targets the alert's own `userId`.
+- Publish destination is built from `APP_URL`, never from user input; the QStash token is read from env, never logged (status code only). A failed publish only loses exact timing, the per-minute cron still fires the alert.
+- The service worker message `tasky:push` carries no data; the page only re-fetches `/api/notifications`. Tests: `lib/sw.test.ts`.
+- Accepted: a replayed signed call within its 5 min window is harmless (claim). Delays over 7 days are not scheduled (cron fires them).
+- Not covered: a real QStash account and delivery, free-plan quota and max delay (assumed 7 days), message arrival on a real phone.

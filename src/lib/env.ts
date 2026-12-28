@@ -33,6 +33,16 @@ export const env = {
   get cronSecret() {
     return process.env.CRON_SECRET ?? "";
   },
+  // Exact-time alerts: QStash token and the two signing keys (current and next, so key rotation never drops a call).
+  get qstashToken() {
+    return process.env.QSTASH_TOKEN ?? "";
+  },
+  get qstashUrl() {
+    return (process.env.QSTASH_URL ?? "https://qstash.upstash.io").replace(/\/$/, "");
+  },
+  get qstashKeys() {
+    return [process.env.QSTASH_CURRENT_SIGNING_KEY ?? "", process.env.QSTASH_NEXT_SIGNING_KEY ?? ""].filter(Boolean);
+  },
   get brevoKey() {
     return process.env.BREVO_API_KEY ?? "";
   },

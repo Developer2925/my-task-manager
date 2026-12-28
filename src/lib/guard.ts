@@ -48,11 +48,11 @@ export async function body<S extends z.ZodType>(req: Request, schema: S): Promis
 
 type Handler<P> = (req: Request, c: { uid: Types.ObjectId; params: P }) => Promise<unknown>;
 
-/** Wraps a route: origin check, auth, DB connect, error mapping. */
-export function route<P = Record<string, never>>(fn: Handler<P>, opts: { auth?: boolean } = {}) {
+/** Wraps a route: origin check, auth, DB connect, error mapping. `external` skips the origin check for server-to-server calls; such a route must verify its own secret or signature. */
+export function route<P = Record<string, never>>(fn: Handler<P>, opts: { auth?: boolean; external?: boolean } = {}) {
   return async (req: Request, ctx: { params: Promise<P> }): Promise<Response> => {
     try {
-      checkOrigin(req);
+      if (!opts.external) checkOrigin(req);
       let uid = new Types.ObjectId();
       if (opts.auth !== false) {
         const s = await readSession();
