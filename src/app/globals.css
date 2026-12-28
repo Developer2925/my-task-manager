@@ -275,3 +275,16 @@ html[data-lock] main { overflow: hidden; }
 
 /* No rubber-band stretch at the page ends (iOS Safari 16+, Chrome, Firefox). */
 html, body { overscroll-behavior: none; }
+
+/* After sign-in: the page waits (data-intro=1) behind the intro, then fades in around the flying logo (data-intro=reveal). */
+[data-brand] { transition: opacity 150ms linear; }
+html[data-intro="1"] [data-brand], html[data-intro="reveal"] [data-brand] { opacity: 0; }
+html[data-intro] aside, html[data-intro] main > * > * { transition: opacity 300ms var(--ease-out), transform 300ms var(--ease-out); }
+html[data-intro="1"] aside { opacity: 0; transform: translateX(-12px); }
+html[data-intro="1"] main > * > * { opacity: 0; transform: translateY(16px); }
+html[data-intro="reveal"] aside { transition-delay: 0ms; }
+html[data-intro="reveal"] main > * > * { transition-delay: calc(50ms + var(--i, 0) * 80ms); }
+main > * > :nth-child(2) { --i: 1; } main > * > :nth-child(3) { --i: 2; } main > * > :nth-child(4) { --i: 3; } main > * > :nth-child(5) { --i: 4; } main > * > :nth-child(n+6) { --i: 5; }
+/* Failsafe: if the script never ends the intro (hydration error), the overlay still goes away after 4 s. */
+@keyframes introGuard { to { opacity: 0; visibility: hidden; } }
+.intro-guard { animation: introGuard 200ms linear 4s forwards; }

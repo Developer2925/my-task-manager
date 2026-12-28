@@ -186,3 +186,9 @@ Scope read: `public/sw.js` (window message), `Shell` listener, `lib/qstash.ts`, 
 - The service worker message `tasky:push` carries no data; the page only re-fetches `/api/notifications`. Tests: `lib/sw.test.ts`.
 - Accepted: a replayed signed call within its 5 min window is harmless (claim). Delays over 7 days are not scheduled (cron fires them).
 - Not covered: a real QStash account and delivery, free-plan quota and max delay (assumed 7 days), message arrival on a real phone.
+### 2026-12-28 — inline audit, after-sign-in intro animation (diff-scoped, no agents)
+Scope read: `lib/intro.ts` (flag cookie), sign-in callback and dev login (set the flag), `(app)/layout` (reads it), `Shell`, `Intro`, intro CSS.
+- No finding. The flag cookie `tasky-intro=1` carries no data and grants nothing; it is set only on a fresh sign-in (not when adding a Gmail account), lives 60 s, is `SameSite=Lax` and `Secure` in production, and is deliberately not HttpOnly so the page can clear it. Anyone who sets it on their own browser only replays an animation. Test first: `lib/intro.test.ts`.
+- Fixed while building (robustness, not a vuln): the server-rendered overlay could cover the app for good if hydration failed. A CSS-only failsafe now hides it after 4 s. A strict-mode cleanup also ended the intro early; cleanup now only cancels.
+- Accepted: the page content is hidden by a `data-intro` attribute set from script; if the script died mid-intro the content would stay hidden until a reload.
+- Not covered: phone layout (no sidebar logo, so it fades and lifts instead of flying), dark theme, a real Google sign-in, other pages with more than 6 top-level blocks (they stagger only the first 6).

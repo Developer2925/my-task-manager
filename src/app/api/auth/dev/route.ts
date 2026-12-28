@@ -3,6 +3,7 @@ import { route, HttpError } from "@/lib/guard";
 import { seal } from "@/lib/crypto";
 import { Account, User } from "@/lib/models";
 import { sessionCookie, signSession } from "@/lib/session";
+import { introCookie } from "@/lib/intro";
 
 // Local development only: active when Google credentials are unset and NODE_ENV is not production.
 export const POST = route(
@@ -17,6 +18,7 @@ export const POST = route(
     const c = sessionCookie(await signSession(String(acc.userId)));
     const res = Response.json({ ok: true });
     res.headers.append("set-cookie", `${c.name}=${c.value}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${c.maxAge}`);
+    res.headers.append("set-cookie", introCookie(c.secure));
     return res;
   },
   { auth: false },

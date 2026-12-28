@@ -6,6 +6,7 @@ import { exchangeCode, syncCalendars, userinfo } from "@/lib/google";
 import { clearCookie, readSession, sessionCookie, signSession } from "@/lib/session";
 import { Account, User } from "@/lib/models";
 import { redirectTo } from "@/lib/redirect";
+import { introCookie } from "@/lib/intro";
 import { oauthFailure } from "@/lib/oauth-error";
 
 const back = (path: string) => redirectTo(`${env.appUrl}${path}`);
@@ -47,7 +48,10 @@ export async function GET(req: Request) {
     await acc.save();
     await syncCalendars(acc).catch(() => {});
     const res = back(add ? "/settings" : "/today");
-    if (!add) res.headers.append("set-cookie", cookieHeader(await signSession(String(acc.userId))));
+    if (!add) {
+      res.headers.append("set-cookie", cookieHeader(await signSession(String(acc.userId))));
+      res.headers.append("set-cookie", introCookie(sessionCookie("").secure)); // plays the intro once, before Today
+    }
     return res;
   } catch (e) {
     console.error("oauth callback", (e as Error).message);

@@ -1,5 +1,5 @@
 "use client";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { MotionConfig, motion } from "motion/react";
@@ -8,6 +8,7 @@ import { Logo } from "@/components/ui/Logo";
 import { Toaster } from "@/components/ui/Toast";
 import { SignOut } from "./SignOut";
 import { UpdatePrompt } from "./UpdatePrompt";
+import { Intro } from "./Intro";
 import { ClickFX } from "@/components/fx/ClickFX";
 import { refresh, useMe, useNotifications } from "@/lib/client/api";
 import { cn } from "@/lib/client/util";
@@ -43,7 +44,7 @@ function Sidebar({ path, unread }: { path: string; unread: number }) {
   const { data: me } = useMe();
   return (
     <aside className="fixed inset-y-0 left-0 hidden w-[232px] flex-col gap-6 border-r border-hairline bg-page px-4 pt-6 pb-4 md:flex">
-      <Link href="/today" aria-label="tasky, Today" className="press self-start rounded-control text-text"><Logo size={22} className="gap-2 text-base leading-[22px]" /></Link>
+      <Link href="/today" data-brand aria-label="tasky, Today" className="press self-start rounded-control text-text"><Logo size={22} className="gap-2 text-base leading-[22px]" /></Link>
       <nav aria-label="Main" className="flex flex-col gap-1">
         {NAV.filter((n) => n.href !== "/settings" && n.href !== "/notifications").map((n) => <NavItem key={n.href} {...n} on={path.startsWith(n.href)} />)}
       </nav>
@@ -85,8 +86,9 @@ function TabBar({ path, unread }: { path: string; unread: number }) {
   );
 }
 
-export function Shell({ children }: { children: React.ReactNode }) {
+export function Shell({ children, intro = false }: { children: React.ReactNode; intro?: boolean }) {
   const path = usePathname();
+  const [playing, setPlaying] = useState(intro); // read once: a later refresh of the layout must not cut the intro short
   const unread = useNotifications(true).data?.unread ?? 0;
   // The service worker pings open windows when a push lands: reload the list and badge now instead of at the next poll.
   useEffect(() => {
@@ -98,6 +100,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
   }, []);
   return (
     <MotionConfig reducedMotion="user">
+      {playing && <Intro onDone={() => setPlaying(false)} />}
       <ClickFX />
       <Sidebar path={path} unread={unread} />
       <main className="min-h-dvh max-md:h-dvh max-md:overflow-y-auto max-md:overscroll-none px-4 pt-0 pb-[calc(128px+env(safe-area-inset-bottom))] md:ml-[232px] md:px-8 md:pt-0 md:pb-12">{children}</main>
