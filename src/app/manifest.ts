@@ -2,8 +2,8 @@ import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "My Task Manager",
-    short_name: "Tasks",
+    name: "tasky",
+    short_name: "tasky",
     description: "Tasks, calendars on every Google account, and a work sheet with hours and pay.",
     start_url: "/",
     scope: "/",

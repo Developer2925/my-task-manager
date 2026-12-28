@@ -30,7 +30,7 @@ describe("service worker push", () => {
   });
   it("clips long text and defaults the title", () => {
     const n = pushed({ body: "x".repeat(1000) });
-    expect(n.title).toBe("My Task Manager");
+    expect(n.title).toBe("tasky");
     expect(n.opts.body).toHaveLength(240);
   });
 });

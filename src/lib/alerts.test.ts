@@ -84,8 +84,8 @@ describe("cron secret", () => {
 
 describe("email", () => {
   it("builds a plain-text Brevo payload, never HTML", () => {
-    const m = buildMail({ email: "from@x.test", name: "My Task Manager" }, "me@x.test", { title: "<b>Standup</b>", body: "10 minutes before · Fri 18 Dec, 15:00" });
-    expect(m.sender).toEqual({ email: "from@x.test", name: "My Task Manager" });
+    const m = buildMail({ email: "from@x.test", name: "tasky" }, "me@x.test", { title: "<b>Standup</b>", body: "10 minutes before · Fri 18 Dec, 15:00" });
+    expect(m.sender).toEqual({ email: "from@x.test", name: "tasky" });
     expect(m.to).toEqual([{ email: "me@x.test" }]);
     expect(m.subject).toContain("Standup");
     expect(m.textContent).toContain("10 minutes before");

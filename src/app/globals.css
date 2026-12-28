@@ -151,6 +151,8 @@ body {
 ::selection { background: var(--accent-edge); color: var(--text); }
 input, textarea { caret-color: var(--accent); }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+/* The wordmark. Cedarville Cursive has a small x-height, so it runs larger than the text around it. */
+.brand { font-family: var(--font-brand), cursive; font-weight: 400; font-size: 1.4em; line-height: 1; letter-spacing: 0; }
 .mono { font-family: var(--font-mono), ui-monospace, monospace; }
 
 /* Theme cross-fade, applied for 200 ms by the theme switch */

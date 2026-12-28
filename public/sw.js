@@ -5,7 +5,7 @@ self.addEventListener("activate", (e) => e.waitUntil(self.clients.claim()));
 self.addEventListener("push", (e) => {
   let d = {};
   try { d = e.data ? e.data.json() : {}; } catch { /* plain text payload */ }
-  const title = typeof d.title === "string" && d.title ? d.title.slice(0, 120) : "My Task Manager";
+  const title = typeof d.title === "string" && d.title ? d.title.slice(0, 120) : "tasky";
   const body = typeof d.body === "string" ? d.body.slice(0, 240) : "";
   // Only same-site paths: a payload can never send a tap to another origin. Browsers read a backslash as a slash, so "/\evil.test" is refused too.
   const url = typeof d.url === "string" && /^\/(?![\/\\])/.test(d.url) ? d.url : "/notifications";

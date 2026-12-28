@@ -42,7 +42,7 @@ function Sidebar({ path, unread }: { path: string; unread: number }) {
   const { data: me } = useMe();
   return (
     <aside className="fixed inset-y-0 left-0 hidden w-[232px] flex-col gap-6 border-r border-hairline bg-page px-4 pt-6 pb-4 md:flex">
-      <Link href="/today" aria-label="My Task Manager, Today" className="press self-start rounded-control text-text"><Logo size={22} className="gap-2 text-base leading-[22px]" /></Link>
+      <Link href="/today" aria-label="tasky, Today" className="press self-start rounded-control text-text"><Logo size={22} className="gap-2 text-base leading-[22px]" /></Link>
       <nav aria-label="Main" className="flex flex-col gap-1">
         {NAV.filter((n) => n.href !== "/settings" && n.href !== "/notifications").map((n) => <NavItem key={n.href} {...n} on={path.startsWith(n.href)} />)}
       </nav>

@@ -48,7 +48,7 @@ export function DesktopWindow({ tab, setTab, children }: { tab: Tab; setTab: (t:
       <div className="relative h-[619px] w-[1080px] overflow-hidden">
         <div className="absolute top-0 left-0 flex h-[860px] w-[1500px] origin-top-left scale-[.72]">
           <aside className="flex w-[232px] shrink-0 flex-col bg-page px-4 py-6 shadow-[inset_-1px_0_0_var(--hairline)]">
-            <p className="px-3 text-base font-semibold tracking-[-0.01em]">My Task Manager</p>
+            <p className="brand px-3">tasky</p>
             <nav aria-label="Preview" className="mt-8 flex flex-col gap-0.5">
               {NAV.map((n) => {
                 const on = n.id === tab;
