@@ -112,4 +112,7 @@ export interface EventView {
   end: string;
   link?: string;
   colorId?: string;
+  meeting?: import("./eventProps").Meeting;
+  meetingUrl?: string;
+  timeUnset?: import("./eventProps").TimeUnset;
 }

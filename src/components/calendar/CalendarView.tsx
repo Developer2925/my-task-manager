@@ -13,6 +13,7 @@ import { EventPreview } from "./EventPreview";
 import { EventTip, type Tip } from "./EventTip";
 import { usePopover } from "@/components/ui/Popover";
 import { chipStyle } from "@/lib/palette";
+import { timeLabel } from "@/lib/eventTime";
 import { TaskDialog } from "@/components/tasks/TaskDialog";
 import type { AccountView, EventView } from "@/lib/types";
 import { CalendarSkeleton } from "@/components/skeleton/CalendarSkeleton";
@@ -222,7 +223,7 @@ export function CalendarView() {
                               ) : (
                                 <span className="@container flex w-full min-w-0 flex-col">
                                   <span className="font-medium break-words" style={{ display: "-webkit-box", WebkitBoxOrient: "vertical", WebkitLineClamp: Math.max(1, Math.floor((h - 24) / 16)), overflow: "hidden" }}>{s.e.title}</span>
-                                  <span className="mono whitespace-nowrap"><span className="@[5.5rem]:hidden">{st}</span><span className="hidden @[5.5rem]:inline">{st}&ndash;{s.e.end.slice(11, 16)}</span></span>
+                                  <span className="mono whitespace-nowrap"><span className="@[5.5rem]:hidden">{st}</span><span className="hidden @[5.5rem]:inline">{timeLabel(s.e)}</span></span>
                                 </span>
                               )}
                             </button>

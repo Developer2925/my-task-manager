@@ -31,7 +31,7 @@ function Column({ items, selected, label, onPick }: { items: string[]; selected:
 
 // Type a time (9, 930, 09:30) or pick the hour and the minute separately. Arrow keys move one minute, Page Up/Down one hour.
 // Commits on Enter, blur or pick; bad input reverts.
-export function TimePicker({ value, onChange, id, label, disabled, className }: { value: string; onChange: (v: string) => void; id?: string; label?: string; disabled?: boolean; className?: string }) {
+export function TimePicker({ value, onChange, id, label, disabled, className, clearable }: { value: string; onChange: (v: string) => void; id?: string; label?: string; disabled?: boolean; className?: string; clearable?: boolean }) {
   const uid = useId();
   const { anchor, pop, pos, open, show, close: hide } = usePopover<HTMLDivElement>(260, 144);
   const [draft, setDraft] = useState<string | null>(null);
@@ -82,7 +82,7 @@ export function TimePicker({ value, onChange, id, label, disabled, className }: 
           aria-controls={open ? `${uid}-panel` : undefined}
           autoComplete="off"
           inputMode="numeric"
-          placeholder="--:--"
+          placeholder={clearable ? "Not set" : "--:--"}
           disabled={disabled}
           value={draft ?? value}
           onChange={(e) => { setDraft(e.target.value); if (!open) openIt(); }}
@@ -96,6 +96,9 @@ export function TimePicker({ value, onChange, id, label, disabled, className }: 
       </div>
       {pos && (
         <Panel pop={pop} pos={pos} id={`${uid}-panel`} role="dialog" aria-label={label ?? "Pick a time"} onMouseDown={(e) => e.preventDefault()} className="min-w-28">
+          {clearable && (
+            <button type="button" aria-pressed={!value} onClick={() => { onChange(""); setDraft(null); hide(); }} className={cn("press mx-1 mt-1 flex h-8 w-[calc(100%-0.5rem)] items-center justify-center rounded-[6px] text-sm pointer-coarse:h-11", !value ? "bg-ink font-medium text-on-ink" : "hover:bg-hover")}>Not set</button>
+          )}
           <div className="flex gap-0.5">
             <Column items={HOURS} selected={h} label="Hour" onPick={pickHour} />
             <Column items={MINUTES} selected={m} label="Minute" onPick={pickMinute} />

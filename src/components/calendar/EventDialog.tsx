@@ -10,26 +10,28 @@ import { Icon } from "@/components/ui/Icon";
 import { toast } from "@/components/ui/Toast";
 import { ColorPicker } from "@/components/ui/ColorPicker";
 import { api, refresh, useMe } from "@/lib/client/api";
-import { addDays, endAfterStartDate, endAfterStartTime, splitLinks, zoneOf } from "@/lib/client/util";
+import { cn, endAfterStartDate, endAfterStartTime, splitLinks, zoneOf } from "@/lib/client/util";
+import { fromWire, timesError, toWire } from "@/lib/eventTime";
+import type { Meeting } from "@/lib/eventProps";
 import type { EventView, Me } from "@/lib/types";
+import { MEETING_OPTIONS, MeetingIcon } from "./Meeting";
 
 const writable = (r: string) => r === "owner" || r === "writer";
 
 export interface EventPreset { date: string; endDate?: string; allDay?: boolean; start?: string; end?: string }
 
-type Form = { colorId: string | null; title: string; accountId: string; calendarId: string; allDay: boolean; sDate: string; eDate: string; sTime: string; eTime: string; location: string; description: string };
+type Form = { colorId: string | null; title: string; accountId: string; calendarId: string; allDay: boolean; sDate: string; eDate: string; sTime: string; eTime: string; location: string; description: string; meeting: Meeting | null; meetingUrl: string };
 
 function initForm(me: Me, event: EventView | null, preset?: EventPreset): Form {
   if (event)
     return {
-      colorId: event.colorId ?? null, title: event.title, accountId: event.accountId, calendarId: event.calendarId, allDay: event.allDay,
-      sDate: event.start.slice(0, 10), eDate: event.allDay ? addDays(event.end.slice(0, 10), -1) : event.end.slice(0, 10),
-      sTime: event.allDay ? "09:00" : event.start.slice(11, 16), eTime: event.allDay ? "10:00" : event.end.slice(11, 16),
+      colorId: event.colorId ?? null, title: event.title, accountId: event.accountId, calendarId: event.calendarId, ...fromWire(event),
       location: event.location, description: event.description,
+      meeting: event.meeting ?? null, meetingUrl: event.meeting === "teams" || event.meeting === "zoom" ? (event.meetingUrl ?? "") : "",
     };
   const acc = me.primaryAccountId ?? me.accounts[0]?.id ?? "";
   const cal = me.accounts.find((a) => a.id === acc)?.calendars.find((c) => c.primary && writable(c.accessRole))?.calId ?? "";
-  return { colorId: null, title: "", accountId: acc, calendarId: cal, allDay: preset?.allDay ?? false, sDate: preset?.date ?? "", eDate: preset?.endDate ?? preset?.date ?? "", sTime: preset?.start ?? "09:00", eTime: preset?.end ?? "10:00", location: "", description: "" };
+  return { colorId: null, title: "", accountId: acc, calendarId: cal, allDay: preset?.allDay ?? false, sDate: preset?.date ?? "", eDate: preset?.endDate ?? preset?.date ?? "", sTime: preset?.start ?? "09:00", eTime: preset?.end ?? "10:00", location: "", description: "", meeting: null, meetingUrl: "" };
 }
 
 export function EventDialog({ event, preset, open, onClose }: { event: EventView | null; preset?: EventPreset; open: boolean; onClose: () => void }) {
@@ -54,11 +56,15 @@ function EventForm({ me, event, preset, onClose }: { me: Me; event: EventView | 
     if (!f.title.trim()) return setErr("Give the event a title.");
     if (!event && (!f.accountId || !f.calendarId)) return setErr("Pick the account and calendar this event goes on.");
     if (!f.sDate || !f.eDate) return setErr("Pick a date.");
-    if (f.eDate < f.sDate || (!f.allDay && f.eDate === f.sDate && f.eTime <= f.sTime)) return setErr("The event must end after it starts.");
-    const time = f.allDay
-      ? { allDay: true, start: f.sDate, end: addDays(f.eDate, 1) }
-      : { allDay: false, start: `${f.sDate}T${f.sTime}`, end: `${f.eDate}T${f.eTime}`, timeZone: zoneOf(me?.settings.timeZone) };
-    const common = { colorId: f.colorId, title: f.title.trim(), location: f.location, description: f.description, ...time };
+    const bad = timesError(f);
+    if (bad) return setErr(bad);
+    const url = f.meetingUrl.trim();
+    const linked = f.meeting === "teams" || f.meeting === "zoom";
+    if (linked && url && !/^https:\/\/\S+$/.test(url)) return setErr("The meeting link must start with https://");
+    const t = toWire(f);
+    const time = t.allDay ? { allDay: true, start: t.start, end: t.end } : { allDay: false, start: t.start, end: t.end, timeZone: zoneOf(me?.settings.timeZone) };
+    // Meet: the link already on the event is passed back, so saving never asks Google for a second one.
+    const common = { colorId: f.colorId, title: f.title.trim(), location: f.location, description: f.description, ...time, timeUnset: t.timeUnset, meeting: f.meeting, meetingUrl: linked ? url || null : f.meeting === "meet" ? (event?.meetingUrl ?? null) : null };
     setBusy(true);
     try {
       if (event) await api(`/api/events/${event.accountId}/${encodeURIComponent(event.calendarId)}/${encodeURIComponent(event.id)}`, "PATCH", common);
@@ -100,9 +106,26 @@ function EventForm({ me, event, preset, onClose }: { me: Me; event: EventView | 
         <div className="flex items-center gap-2"><Toggle checked={f.allDay} onChange={(v) => set("allDay", v)} label="All day" /><span className="text-sm">All day</span></div>
         <div className="grid grid-cols-2 gap-3">
           <Field label="Starts">{(id) => <DatePicker id={id} value={f.sDate} onChange={(v) => setF((x) => { const e = endAfterStartDate(x.sDate, x.eDate, v); return { ...x, sDate: v, eDate: e < v ? v : e }; })} />}</Field>
-          {!f.allDay ? <Field label="Start time">{(id) => <TimePicker id={id} value={f.sTime} onChange={(v) => setF((x) => ({ ...x, sTime: v, eTime: endAfterStartTime(x.sTime, x.eTime, v, x.sDate === x.eDate) }))} />}</Field> : <span />}
+          {!f.allDay ? <Field label="Start time">{(id) => <TimePicker clearable id={id} value={f.sTime} onChange={(v) => setF((x) => ({ ...x, sTime: v, eTime: endAfterStartTime(x.sTime, x.eTime, v, x.sDate === x.eDate) }))} />}</Field> : <span />}
           <Field label="Ends">{(id) => <DatePicker id={id} value={f.eDate} min={f.sDate} onChange={(v) => set("eDate", v)} />}</Field>
-          {!f.allDay ? <Field label="End time">{(id) => <TimePicker id={id} value={f.eTime} onChange={(v) => set("eTime", v)} />}</Field> : <span />}
+          {!f.allDay ? <Field label="End time">{(id) => <TimePicker clearable id={id} value={f.eTime} onChange={(v) => set("eTime", v)} />}</Field> : <span />}
+        </div>
+        <div className="flex flex-col gap-3">
+          <div className="flex items-center gap-2"><Toggle checked={!!f.meeting} onChange={(v) => set("meeting", v ? "meet" : null)} label="Meeting" /><span className="text-sm">Meeting</span></div>
+          {f.meeting && (
+            <>
+              <div role="radiogroup" aria-label="Meeting type" className="grid grid-cols-2 gap-2">
+                {MEETING_OPTIONS.map((o) => (
+                  <button key={o.id} type="button" role="radio" aria-checked={f.meeting === o.id} onClick={() => set("meeting", o.id)} className={cn("press flex h-10 items-center gap-2 rounded-control border px-3 text-left text-sm pointer-coarse:h-11", f.meeting === o.id ? "border-text bg-hover font-medium" : "border-edge bg-surface hover:bg-hover")}>
+                    <MeetingIcon kind={o.id} size={20} /><span className="truncate">{o.label}</span>
+                  </button>
+                ))}
+              </div>
+              {(f.meeting === "teams" || f.meeting === "zoom") && <Field label="Meeting link" hint="Optional. Paste the invite link, it is shown on the event.">{(id) => <Input id={id} type="url" inputMode="url" placeholder="https://" value={f.meetingUrl} onChange={(e) => set("meetingUrl", e.target.value)} maxLength={500} />}</Field>}
+              {f.meeting === "meet" && <p className="text-xs text-text-3">{event?.meetingUrl && event.meeting === "meet" ? "This event already has a Google Meet link." : "A Google Meet link is created when you save."}</p>}
+              {f.meeting === "person" && <p className="text-xs text-text-3">Add the place in Location.</p>}
+            </>
+          )}
         </div>
         <div className="flex flex-col gap-1.5"><p className="text-xs font-medium text-text-2">Colour</p><ColorPicker custom label="Event colour" value={f.colorId} onChange={(v) => set("colorId", v)} defaultColor={acct?.color ?? 1} /><p className="text-xs text-text-3">Saved to Google Calendar. Without one, the account colour is used. A custom colour shows in this app only; Google Calendar itself keeps its default.</p></div>
         <Field label="Location">{(id) => <Input id={id} value={f.location} onChange={(e) => set("location", e.target.value)} maxLength={300} />}</Field>

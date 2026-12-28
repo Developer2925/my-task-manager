@@ -4,6 +4,7 @@ import { Icon } from "@/components/ui/Icon";
 import { Panel, type Pos } from "@/components/ui/Popover";
 import { useEvents } from "@/lib/client/api";
 import { addDays } from "@/lib/client/util";
+import { timeLabel } from "@/lib/eventTime";
 import type { AccountView, EventView } from "@/lib/types";
 
 const label = (d: string) => { const [y, m, dd] = d.split("-").map(Number); return new Date(y, m - 1, dd).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" }); };
@@ -31,7 +32,7 @@ export function DayCard({ day, pos, pop, accounts, onClose, onEvent, onAdd }: { 
                 <span className="mt-1.5 size-2 shrink-0 rounded-full" style={{ background: `var(--acc-${accounts.find((a) => a.id === e.accountId)?.color ?? 1})` }} />
                 <span className="min-w-0 flex-1">
                   <span className="block break-words">{e.title}</span>
-                  <span className="mono block text-xs text-text-3">{e.allDay ? "All day" : `${e.start.slice(11, 16)}\u2013${e.end.slice(11, 16)}`}</span>
+                  <span className="mono block text-xs text-text-3">{timeLabel(e)}</span>
                 </span>
               </button>
             </li>

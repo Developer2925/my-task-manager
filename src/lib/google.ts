@@ -2,7 +2,8 @@ import { env } from "./env";
 import { open, seal } from "./crypto";
 import { Account, type IAccount } from "./models";
 import { HttpError } from "./guard";
-import { isHex } from "./palette";
+import { randomUUID } from "node:crypto";
+import { needsMeet, privateProps, readProps, type EventExtras, type Meeting, type TimeUnset } from "./eventProps";
 import type { HydratedDocument, Types } from "mongoose";
 
 const AUTH = "https://accounts.google.com/o/oauth2/v2/auth";
@@ -116,11 +117,16 @@ export interface AppEvent {
   end: string;
   link?: string;
   colorId?: string;
+  meeting?: Meeting;
+  meetingUrl?: string; // Meet: the Google link. Teams and Zoom: the link the user pasted.
+  timeUnset?: TimeUnset;
 }
-type GEvent = { id: string; summary?: string; description?: string; location?: string; start: { date?: string; dateTime?: string }; end: { date?: string; dateTime?: string }; htmlLink?: string; status?: string; extendedProperties?: { private?: Record<string, string> }; colorId?: string };
+type GEvent = { id: string; summary?: string; description?: string; location?: string; start: { date?: string; dateTime?: string }; end: { date?: string; dateTime?: string }; htmlLink?: string; hangoutLink?: string; status?: string; extendedProperties?: { private?: Record<string, string> }; colorId?: string };
 
-// Anyone who can edit the event can write this property, so it is checked again on the way out.
-const hexOf = (v: unknown) => (isHex(v) ? v.toLowerCase() : undefined);
+const extras = (e: GEvent) => {
+  const x = readProps({ ...e, allDay: !!e.start.date });
+  return { ...x, colorId: x.colorId ?? e.colorId };
+};
 
 const norm = (a: AccDoc, calId: string, e: GEvent): AppEvent => ({
   id: e.id,
@@ -133,10 +139,10 @@ const norm = (a: AccDoc, calId: string, e: GEvent): AppEvent => ({
   start: e.start.date ?? e.start.dateTime ?? "",
   end: e.end.date ?? e.end.dateTime ?? "",
   link: e.htmlLink,
-  colorId: hexOf(e.extendedProperties?.private?.taskyColor) ?? e.colorId,
+  ...extras(e),
 });
 
-export interface EventInput {
+export interface EventInput extends EventExtras {
   title?: string;
   description?: string;
   location?: string;
@@ -145,7 +151,6 @@ export interface EventInput {
   end?: string;
   timeZone?: string;
   remindMin?: number | null;
-  colorId?: string | null; // null clears the colour back to the calendar default
 }
 
 function toGoogle(i: EventInput, patch = false) {
@@ -153,11 +158,11 @@ function toGoogle(i: EventInput, patch = false) {
   if (i.title !== undefined) o.summary = i.title;
   if (i.description !== undefined) o.description = i.description;
   if (i.location !== undefined) o.location = i.location;
-  if (i.colorId !== undefined) {
-    // Google only knows its eleven colours, so a custom hex is stored as a private property and the Google colour is cleared.
-    if (isHex(i.colorId)) { o.colorId = null; o.extendedProperties = { private: { taskyColor: i.colorId.toLowerCase() } }; }
-    else { o.colorId = i.colorId; if (patch) o.extendedProperties = { private: { taskyColor: null } }; } // null deletes the property
-  }
+  // Google only knows its eleven colours, so a custom hex is stored as a private property and the Google colour is cleared.
+  if (i.colorId !== undefined) o.colorId = i.colorId && /^\d+$/.test(i.colorId) ? i.colorId : null;
+  const priv = privateProps(i, patch);
+  if (priv) o.extendedProperties = { private: priv };
+  if (needsMeet(i)) o.conferenceData = { createRequest: { requestId: randomUUID(), conferenceSolutionKey: { type: "hangoutsMeet" } } };
   if (i.remindMin != null) o.reminders = { useDefault: false, overrides: [{ method: "popup", minutes: i.remindMin }] };
   if (i.start !== undefined && i.end !== undefined && i.allDay !== undefined) {
     const pt = (v: string) => (i.allDay ? { date: v.slice(0, 10) } : { dateTime: v.length === 16 ? `${v}:00` : v, ...(i.timeZone ? { timeZone: i.timeZone } : {}) });
@@ -168,6 +173,7 @@ function toGoogle(i: EventInput, patch = false) {
 }
 
 const enc = encodeURIComponent;
+const MEET_QS = "?conferenceDataVersion=1"; // without it Google ignores conferenceData
 
 export async function listEvents(a: AccDoc, calId: string, from: string, to: string): Promise<AppEvent[]> {
   const q = new URLSearchParams({ singleEvents: "true", orderBy: "startTime", maxResults: "250", timeMin: `${from}T00:00:00Z`, timeMax: `${to}T23:59:59Z` });
@@ -182,9 +188,9 @@ async function inCalendarZone(a: AccDoc, calId: string, i: EventInput): Promise<
   return c?.timeZone ? { ...i, timeZone: c.timeZone } : i;
 }
 export const insertEvent = async (a: AccDoc, calId: string, i: EventInput) =>
-  norm(a, calId, await g<GEvent>(a, `/calendars/${enc(calId)}/events`, { method: "POST", body: JSON.stringify(toGoogle(await inCalendarZone(a, calId, i))) }));
+  norm(a, calId, await g<GEvent>(a, `/calendars/${enc(calId)}/events${MEET_QS}`, { method: "POST", body: JSON.stringify(toGoogle(await inCalendarZone(a, calId, i))) }));
 export const patchEvent = async (a: AccDoc, calId: string, id: string, i: EventInput) =>
-  norm(a, calId, await g<GEvent>(a, `/calendars/${enc(calId)}/events/${enc(id)}`, { method: "PATCH", body: JSON.stringify(toGoogle(await inCalendarZone(a, calId, i), true)) }));
+  norm(a, calId, await g<GEvent>(a, `/calendars/${enc(calId)}/events/${enc(id)}${MEET_QS}`, { method: "PATCH", body: JSON.stringify(toGoogle(await inCalendarZone(a, calId, i), true)) }));
 export const deleteEvent = (a: AccDoc, calId: string, id: string) => g<void>(a, `/calendars/${enc(calId)}/events/${enc(id)}`, { method: "DELETE" });
 
 export async function findAccount(userId: Types.ObjectId, id: string): Promise<AccDoc> {

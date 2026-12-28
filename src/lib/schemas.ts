@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { DATE_RE, MONTH_RE, TIME_RE } from "./dates";
 import { EVENT_COLOR_IDS, HEX_RE } from "./palette";
+import { MEETINGS } from "./eventProps";
 import { REASON_IDS } from "./completion";
 import { CATEGORY_IDS, EXPENSE_STATUS_IDS } from "./expenses";
 
@@ -132,6 +133,10 @@ export const eventBody = z.strictObject({
   timeZone: z.string().max(64).optional(),
   // one of Google's eleven ids, or a custom "#rrggbb" (kept in an extended property, see google.ts)
   colorId: z.union([z.enum(EVENT_COLOR_IDS), z.string().regex(HEX_RE)]).nullable().optional(),
+  // meeting kind and link (Teams / Zoom only), and which times are unknown; all kept in private event properties
+  meeting: z.enum(MEETINGS).nullable().optional(),
+  meetingUrl: z.string().max(500).regex(/^https:\/\/\S+$/).nullable().optional(),
+  timeUnset: z.enum(["all", "end"]).nullable().optional(),
 });
 export const eventPatch = eventBody.omit({ accountId: true, calendarId: true }).partial();
 

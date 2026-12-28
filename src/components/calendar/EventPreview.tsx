@@ -6,6 +6,7 @@ import { Linked } from "@/components/ui/Linked";
 import { useMe } from "@/lib/client/api";
 import type { EventView } from "@/lib/types";
 import { when } from "./EventTip";
+import { MeetingIcon, meetingLabel } from "./Meeting";
 
 /** Read-only view of a saved event. Edit hands it to the edit dialog. */
 export function EventPreview({ event, onClose, onEdit }: { event: EventView | null; onClose: () => void; onEdit: (e: EventView) => void }) {
@@ -20,6 +21,12 @@ export function EventPreview({ event, onClose, onEdit }: { event: EventView | nu
         <div className="flex flex-col gap-3">
           <p className="text-lg leading-6 font-semibold break-words">{event.title}</p>
           <p className="mono text-sm text-text-2">{when(event)}</p>
+          {event.meeting && (
+            <p className="flex flex-wrap items-center gap-2 text-sm text-text-2">
+              <MeetingIcon kind={event.meeting} size={20} /><span>{meetingLabel(event.meeting)}</span>
+              {event.meetingUrl && <a href={event.meetingUrl} target="_blank" rel="noopener noreferrer" className="press inline-flex h-7 items-center rounded-control bg-ink px-3 text-xs font-medium text-on-ink">Join</a>}
+            </p>
+          )}
           {event.location && <p className="flex items-start gap-2 text-sm text-text-2"><Icon name="pin" className="mt-0.5 size-4 shrink-0 text-text-3" /><span className="break-words"><Linked text={event.location} /></span></p>}
           {event.description && <p className="text-sm break-words whitespace-pre-line text-text-2"><Linked text={event.description} /></p>}
           <p className="flex items-center gap-2 border-t border-hairline pt-3 text-xs text-text-3">
