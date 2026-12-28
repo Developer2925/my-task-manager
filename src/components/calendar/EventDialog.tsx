@@ -9,6 +9,7 @@ import { Field, Input, Textarea, Toggle } from "@/components/ui/Field";
 import { Icon } from "@/components/ui/Icon";
 import { toast } from "@/components/ui/Toast";
 import { ColorPicker } from "@/components/ui/ColorPicker";
+import { Segmented } from "@/components/ui/Segmented";
 import { api, refresh, useMe } from "@/lib/client/api";
 import { cn, endAfterStartDate, endAfterStartTime, splitLinks, zoneOf } from "@/lib/client/util";
 import { fromWire, timesError, toWire } from "@/lib/eventTime";
@@ -20,18 +21,19 @@ const writable = (r: string) => r === "owner" || r === "writer";
 
 export interface EventPreset { date: string; endDate?: string; allDay?: boolean; start?: string; end?: string }
 
-type Form = { colorId: string | null; title: string; accountId: string; calendarId: string; allDay: boolean; sDate: string; eDate: string; sTime: string; eTime: string; location: string; description: string; meeting: Meeting | null; meetingUrl: string };
+type Form = { colorId: string | null; title: string; accountId: string; calendarId: string; allDay: boolean; sDate: string; eDate: string; sTime: string; eTime: string; location: string; description: string; meeting: Meeting | null; meetingUrl: string; meetingId: string; meetingPass: string; cancelled: boolean; hostOther: boolean };
 
 function initForm(me: Me, event: EventView | null, preset?: EventPreset): Form {
   if (event)
     return {
       colorId: event.colorId ?? null, title: event.title, accountId: event.accountId, calendarId: event.calendarId, ...fromWire(event),
       location: event.location, description: event.description,
-      meeting: event.meeting ?? null, meetingUrl: event.meeting === "teams" || event.meeting === "zoom" ? (event.meetingUrl ?? "") : "",
+      meeting: event.meeting ?? null, meetingUrl: event.meeting === "teams" || event.meeting === "zoom" || (event.meeting === "meet" && event.hostOther) ? (event.meetingUrl ?? "") : "", hostOther: !!event.hostOther,
+      meetingId: event.meetingId ?? "", meetingPass: event.meetingPass ?? "", cancelled: !!event.cancelled,
     };
   const acc = me.primaryAccountId ?? me.accounts[0]?.id ?? "";
   const cal = me.accounts.find((a) => a.id === acc)?.calendars.find((c) => c.primary && writable(c.accessRole))?.calId ?? "";
-  return { colorId: null, title: "", accountId: acc, calendarId: cal, allDay: preset?.allDay ?? false, sDate: preset?.date ?? "", eDate: preset?.endDate ?? preset?.date ?? "", sTime: preset?.start ?? "09:00", eTime: preset?.end ?? "10:00", location: "", description: "", meeting: null, meetingUrl: "" };
+  return { colorId: null, title: "", accountId: acc, calendarId: cal, allDay: preset?.allDay ?? false, sDate: preset?.date ?? "", eDate: preset?.endDate ?? preset?.date ?? "", sTime: preset?.start ?? "09:00", eTime: preset?.end ?? "10:00", location: "", description: "", meeting: null, meetingUrl: "", meetingId: "", meetingPass: "", cancelled: false, hostOther: false };
 }
 
 export function EventDialog({ event, preset, open, onClose }: { event: EventView | null; preset?: EventPreset; open: boolean; onClose: () => void }) {
@@ -58,13 +60,15 @@ function EventForm({ me, event, preset, onClose }: { me: Me; event: EventView | 
     if (!f.sDate || !f.eDate) return setErr("Pick a date.");
     const bad = timesError(f);
     if (bad) return setErr(bad);
-    const url = f.meetingUrl.trim();
-    const linked = f.meeting === "teams" || f.meeting === "zoom";
+    const linked = !!f.meeting && f.meeting !== "person";
+    // Meet hosted by me has no link field: the link is created on save (or the existing one is kept).
+    const typed = f.meeting === "teams" || f.meeting === "zoom" || (f.meeting === "meet" && f.hostOther);
+    const url = typed ? f.meetingUrl.trim() : "";
     if (linked && url && !/^https:\/\/\S+$/.test(url)) return setErr("The meeting link must start with https://");
     const t = toWire(f);
     const time = t.allDay ? { allDay: true, start: t.start, end: t.end } : { allDay: false, start: t.start, end: t.end, timeZone: zoneOf(me?.settings.timeZone) };
     // Meet: the link already on the event is passed back, so saving never asks Google for a second one.
-    const common = { colorId: f.colorId, title: f.title.trim(), location: f.location, description: f.description, ...time, timeUnset: t.timeUnset, meeting: f.meeting, meetingUrl: linked ? url || null : f.meeting === "meet" ? (event?.meetingUrl ?? null) : null };
+    const common = { colorId: f.colorId, title: f.title.trim(), location: f.location, description: f.description, ...time, timeUnset: t.timeUnset, cancelled: f.cancelled, meeting: f.meeting, meetingId: linked ? f.meetingId.trim() || null : null, meetingPass: linked ? f.meetingPass.trim() || null : null, hostOther: f.meeting === "meet" && f.hostOther, meetingUrl: !linked ? null : typed ? url || null : event && !event.hostOther ? (event.meetingUrl ?? null) : null };
     setBusy(true);
     try {
       if (event) await api(`/api/events/${event.accountId}/${encodeURIComponent(event.calendarId)}/${encodeURIComponent(event.id)}`, "PATCH", common);
@@ -121,15 +125,27 @@ function EventForm({ me, event, preset, onClose }: { me: Me; event: EventView | 
                   </button>
                 ))}
               </div>
-              {(f.meeting === "teams" || f.meeting === "zoom") && <Field label="Meeting link" hint="Optional. Paste the invite link, it is shown on the event.">{(id) => <Input id={id} type="url" inputMode="url" placeholder="https://" value={f.meetingUrl} onChange={(e) => set("meetingUrl", e.target.value)} maxLength={500} />}</Field>}
-              {f.meeting === "meet" && <p className="text-xs text-text-3">{event?.meetingUrl && event.meeting === "meet" ? "This event already has a Google Meet link." : "A Google Meet link is created when you save."}</p>}
+              {f.meeting === "meet" && (
+                <div className="flex flex-col gap-1.5"><p className="text-xs font-medium text-text-2">Host</p>
+                  <Segmented<"me" | "other"> label="Meeting host" value={f.hostOther ? "other" : "me"} onChange={(v) => set("hostOther", v === "other")} options={[{ value: "me", label: "Me" }, { value: "other", label: "Someone else" }]} />
+                </div>
+              )}
+              {(f.meeting === "teams" || f.meeting === "zoom" || (f.meeting === "meet" && f.hostOther)) && <Field label="Meeting link" hint="Optional. Paste the invite link, it is shown on the event.">{(id) => <Input id={id} type="url" inputMode="url" placeholder="https://" value={f.meetingUrl} onChange={(e) => set("meetingUrl", e.target.value)} maxLength={500} />}</Field>}
+              {f.meeting !== "person" && (
+                <div className="grid grid-cols-2 gap-3">
+                  <Field label="Meeting ID">{(id) => <Input id={id} autoComplete="off" value={f.meetingId} onChange={(e) => set("meetingId", e.target.value)} maxLength={64} />}</Field>
+                  <Field label="Passcode">{(id) => <Input id={id} autoComplete="off" data-1p-ignore value={f.meetingPass} onChange={(e) => set("meetingPass", e.target.value)} maxLength={64} />}</Field>
+                </div>
+              )}
+              {f.meeting === "meet" && !f.hostOther && <p className="text-xs text-text-3">{event?.meetingUrl && !event.hostOther ? "This event already has a Google Meet link." : "A Google Meet link is created when you save."}</p>}
               {f.meeting === "person" && <p className="text-xs text-text-3">Add the place in Location.</p>}
             </>
           )}
         </div>
+        {event && <div className="flex items-center gap-2"><Toggle checked={f.cancelled} onChange={(v) => set("cancelled", v)} label="Cancelled" /><span className="text-sm">Cancelled</span><span className="text-xs text-text-3">Stays on the calendar, struck through.</span></div>}
         <div className="flex flex-col gap-1.5"><p className="text-xs font-medium text-text-2">Colour</p><ColorPicker custom label="Event colour" value={f.colorId} onChange={(v) => set("colorId", v)} defaultColor={acct?.color ?? 1} /><p className="text-xs text-text-3">Saved to Google Calendar. Without one, the account colour is used. A custom colour shows in this app only; Google Calendar itself keeps its default.</p></div>
-        <Field label="Location">{(id) => <Input id={id} value={f.location} onChange={(e) => set("location", e.target.value)} maxLength={300} />}</Field>
-        <Field label="Description">{(id) => <Textarea id={id} value={f.description} onChange={(e) => set("description", e.target.value)} maxLength={5000} />}</Field>
+        <Field label="Location" hint="Optional.">{(id) => <Input id={id} value={f.location} onChange={(e) => set("location", e.target.value)} maxLength={300} />}</Field>
+        <Field label="Description" hint="Optional.">{(id) => <Textarea id={id} value={f.description} onChange={(e) => set("description", e.target.value)} maxLength={5000} />}</Field>
         {splitLinks(f.description).some((x) => x.url) && (
           <p className="-mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-text-3">Links:{splitLinks(f.description).filter((x) => x.url).map((x, i) => <a key={i} href={x.url} target="_blank" rel="noopener noreferrer" className="max-w-full truncate text-accent-text underline underline-offset-2 hover:opacity-80">{x.text.replace(/^https?:\/\//, "")}</a>)}</p>
         )}

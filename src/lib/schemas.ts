@@ -136,7 +136,11 @@ export const eventBody = z.strictObject({
   // meeting kind and link (Teams / Zoom only), and which times are unknown; all kept in private event properties
   meeting: z.enum(MEETINGS).nullable().optional(),
   meetingUrl: z.string().max(500).regex(/^https:\/\/\S+$/).nullable().optional(),
+  meetingId: z.string().trim().max(64).nullable().optional(),
+  meetingPass: z.string().trim().max(64).nullable().optional(),
   timeUnset: z.enum(["all", "end"]).nullable().optional(),
+  hostOther: z.boolean().nullable().optional(), // Meet only: someone else hosts
+  cancelled: z.boolean().nullable().optional(), // kept in a private event property
 });
 export const eventPatch = eventBody.omit({ accountId: true, calendarId: true }).partial();
 

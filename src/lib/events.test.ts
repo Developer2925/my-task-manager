@@ -29,6 +29,23 @@ describe("event time: not set", () => {
 });
 
 describe("meeting properties", () => {
+  it("ID and passcode are short strings", () => {
+    expect(eventBody.safeParse({ ...ev, meeting: "zoom", meetingId: "123 456 7890", meetingPass: "x9Yz" }).success).toBe(true);
+    expect(eventBody.safeParse({ ...ev, meeting: "zoom", meetingId: null, meetingPass: null }).success).toBe(true);
+    expect(eventBody.safeParse({ ...ev, meeting: "zoom", meetingId: "1".repeat(65) }).success).toBe(false);
+    expect(eventBody.safeParse({ ...ev, meeting: "zoom", meetingPass: 5 }).success).toBe(false);
+  });
+  it("ID and passcode go with online meetings, not in-person", () => {
+    expect(privateProps({ meeting: "zoom", meetingId: " 123 456 ", meetingPass: "abc" }, false)).toEqual({ taskyMeeting: "zoom", taskyMeetingId: "123 456", taskyMeetingPass: "abc" });
+    expect(privateProps({ meeting: "zoom", meetingId: "", meetingPass: "  " }, false)).toEqual({ taskyMeeting: "zoom" });
+    for (const m of ["person", null] as const) expect(privateProps({ meeting: m, meetingId: "1", meetingPass: "2" }, true)).toMatchObject({ taskyMeetingId: null, taskyMeetingPass: null });
+  });
+  it("ID and passcode are read back for online meetings only, and bounded", () => {
+    const r = (m: string, id?: string, pw?: string) => readProps({ allDay: false, extendedProperties: { private: { taskyMeeting: m, ...(id ? { taskyMeetingId: id } : {}), ...(pw ? { taskyMeetingPass: pw } : {}) } } });
+    expect(r("teams", "123", "abc")).toMatchObject({ meetingId: "123", meetingPass: "abc" });
+    expect(r("person", "123", "abc").meetingId).toBeUndefined();
+    expect(r("zoom", "1".repeat(65)).meetingId).toBeUndefined();
+  });
   it("only the four kinds are accepted by the API", () => {
     for (const m of ["meet", "teams", "zoom", "person", null]) expect(eventBody.safeParse({ ...ev, meeting: m }).success).toBe(true);
     for (const m of ["skype", "", 1]) expect(eventBody.safeParse({ ...ev, meeting: m }).success).toBe(false);
@@ -46,26 +63,71 @@ describe("meeting properties", () => {
   it("create writes only what is set; patch clears what is not", () => {
     expect(privateProps({ meeting: "teams", meetingUrl: "https://teams.microsoft.com/x" }, false)).toEqual({ taskyMeeting: "teams", taskyMeetingUrl: "https://teams.microsoft.com/x" });
     expect(privateProps({ meeting: null, timeUnset: null, colorId: null }, false)).toBeUndefined();
-    expect(privateProps({ meeting: null, timeUnset: null, colorId: "3" }, true)).toEqual({ taskyMeeting: null, taskyMeetingUrl: null, taskyTime: null, taskyColor: null });
+    expect(privateProps({ meeting: null, timeUnset: null, colorId: "3" }, true)).toEqual({ taskyMeeting: null, taskyMeetingUrl: null, taskyMeetingId: null, taskyMeetingPass: null, taskyHost: null, taskyTime: null, taskyColor: null });
     expect(privateProps({}, true)).toBeUndefined();
   });
-  it("a link only goes with Teams or Zoom", () => {
+  it("a link goes with online meetings, not in-person", () => {
     expect(privateProps({ meeting: "person", meetingUrl: "https://x.test/a" }, true)?.taskyMeetingUrl).toBeNull();
-    expect(privateProps({ meeting: "meet", meetingUrl: "https://meet.google.com/a" }, true)?.taskyMeetingUrl).toBeNull();
+    // Meet takes a pasted link too (a call run by someone else); only an in-person meeting has none
+    expect(privateProps({ meeting: "meet", meetingUrl: "https://meet.google.com/a", meetingId: "abc-defg-hij" }, true)).toMatchObject({ taskyMeetingUrl: "https://meet.google.com/a", taskyMeetingId: "abc-defg-hij" });
+    expect(privateProps({ meeting: "person", meetingId: "1", meetingPass: "2" }, true)).toMatchObject({ taskyMeetingId: null, taskyMeetingPass: null });
   });
   it("time flags are stored under short names", () => {
     expect(privateProps({ timeUnset: "all" }, false)).toEqual({ taskyTime: "none" });
     expect(privateProps({ timeUnset: "end" }, false)).toEqual({ taskyTime: "noend" });
   });
+  it("location and description may be empty or missing", () => {
+    expect(eventBody.safeParse({ ...ev, location: "", description: "" }).success).toBe(true);
+    const { location, description, ...bare } = { ...ev, location: "x", description: "y" };
+    void location; void description;
+    expect(eventBody.safeParse(bare).success).toBe(true);
+  });
+  it("schema takes a boolean hostOther only", () => {
+    expect(eventBody.safeParse({ ...ev, hostOther: true }).success).toBe(true);
+    expect(eventBody.safeParse({ ...ev, hostOther: "other" }).success).toBe(false);
+  });
+  it("schema takes a boolean cancelled only", () => {
+    expect(eventBody.safeParse({ ...ev, cancelled: true }).success).toBe(true);
+    expect(eventBody.safeParse({ ...ev, cancelled: "1" }).success).toBe(false);
+  });
+  it("cancelled is stored as a flag and cleared with null", () => {
+    expect(privateProps({ cancelled: true }, false)).toEqual({ taskyCancelled: "1" });
+    expect(privateProps({ cancelled: false }, false)).toBeUndefined();
+    expect(privateProps({ cancelled: false }, true)).toEqual({ taskyCancelled: null });
+    expect(privateProps({}, true)).toBeUndefined();
+  });
+  it("cancelled is read back only for the exact flag", () => {
+    const c = (v: string) => readProps({ allDay: false, extendedProperties: { private: { taskyCancelled: v } } }).cancelled;
+    expect(c("1")).toBe(true);
+    expect(c("yes")).toBeUndefined();
+    expect(readProps({ allDay: false }).cancelled).toBeUndefined();
+  });
+  it("host is stored for Meet only and cleared with null", () => {
+    expect(privateProps({ meeting: "meet", hostOther: true }, false)).toMatchObject({ taskyHost: "other" });
+    expect(privateProps({ meeting: "meet", hostOther: false }, true)).toMatchObject({ taskyHost: null });
+    expect(privateProps({ meeting: "zoom", hostOther: true }, true)).toMatchObject({ taskyHost: null });
+    const h = (m: string, v: string) => readProps({ allDay: false, extendedProperties: { private: { taskyMeeting: m, taskyHost: v } } }).hostOther;
+    expect(h("meet", "other")).toBe(true);
+    expect(h("meet", "x")).toBeUndefined();
+    expect(h("zoom", "other")).toBeUndefined();
+  });
   it("Meet link is requested only when the event has none", () => {
     expect(needsMeet({ meeting: "meet" })).toBe(true);
     expect(needsMeet({ meeting: "meet", meetingUrl: "https://meet.google.com/abc" })).toBe(false);
     expect(needsMeet({ meeting: "zoom" })).toBe(false);
+    // someone else hosts: their link is typed in, nothing is created
+    expect(needsMeet({ meeting: "meet", hostOther: true })).toBe(false);
+    expect(needsMeet({ meeting: "meet", hostOther: false })).toBe(true);
     expect(needsMeet({})).toBe(false);
   });
   it("reads properties back and distrusts them", () => {
     const p = (private_: Record<string, string>, extra = {}) => readProps({ allDay: false, extendedProperties: { private: private_ }, ...extra });
     expect(p({ taskyMeeting: "zoom", taskyMeetingUrl: "https://zoom.us/j/1" })).toMatchObject({ meeting: "zoom", meetingUrl: "https://zoom.us/j/1" });
+    // a pasted Meet link wins over the one Google created; a bad one is dropped
+    expect(p({ taskyMeeting: "meet", taskyMeetingUrl: "https://meet.google.com/zzz-yyyy-xxx" }, { hangoutLink: "https://meet.google.com/abc-defg" }).meetingUrl).toBe("https://meet.google.com/zzz-yyyy-xxx");
+    expect(p({ taskyMeeting: "meet", taskyMeetingUrl: "javascript:x" }, { hangoutLink: "https://meet.google.com/abc-defg" }).meetingUrl).toBe("https://meet.google.com/abc-defg");
+    expect(p({ taskyMeeting: "meet", taskyMeetingId: "abc-defg-hij" }).meetingId).toBe("abc-defg-hij");
+    expect(p({ taskyMeeting: "person", taskyMeetingId: "1" }).meetingId).toBeUndefined();
     expect(p({ taskyMeeting: "evil", taskyMeetingUrl: "javascript:x" }).meeting).toBeUndefined();
     expect(p({ taskyMeeting: "zoom", taskyMeetingUrl: "javascript:x" }).meetingUrl).toBeUndefined();
     expect(p({}, { hangoutLink: "https://meet.google.com/abc-defg" })).toMatchObject({ meeting: "meet", meetingUrl: "https://meet.google.com/abc-defg" });

@@ -119,7 +119,11 @@ export interface AppEvent {
   colorId?: string;
   meeting?: Meeting;
   meetingUrl?: string; // Meet: the Google link. Teams and Zoom: the link the user pasted.
+  meetingId?: string; // Teams and Zoom only
+  meetingPass?: string;
   timeUnset?: TimeUnset;
+  cancelled?: boolean;
+  hostOther?: boolean;
 }
 type GEvent = { id: string; summary?: string; description?: string; location?: string; start: { date?: string; dateTime?: string }; end: { date?: string; dateTime?: string }; htmlLink?: string; hangoutLink?: string; status?: string; extendedProperties?: { private?: Record<string, string> }; colorId?: string };
 

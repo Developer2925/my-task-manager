@@ -19,12 +19,19 @@ export function EventPreview({ event, onClose, onEdit }: { event: EventView | nu
     <Dialog open={!!event} onClose={onClose} title="Event">
       {event && (
         <div className="flex flex-col gap-3">
-          <p className="text-lg leading-6 font-semibold break-words">{event.title}</p>
+          <p className={`text-lg leading-6 font-semibold break-words ${event.cancelled ? "text-text-3 line-through" : ""}`}>{event.title}</p>
+          {event.cancelled && <p><span className="rounded bg-hover px-1.5 py-0.5 text-xs font-medium text-text-2">Cancelled</span></p>}
           <p className="mono text-sm text-text-2">{when(event)}</p>
           {event.meeting && (
             <p className="flex flex-wrap items-center gap-2 text-sm text-text-2">
               <MeetingIcon kind={event.meeting} size={20} /><span>{meetingLabel(event.meeting)}</span>
               {event.meetingUrl && <a href={event.meetingUrl} target="_blank" rel="noopener noreferrer" className="press inline-flex h-7 items-center rounded-control bg-ink px-3 text-xs font-medium text-on-ink">Join</a>}
+            </p>
+          )}
+          {(event.meetingId || event.meetingPass) && (
+            <p className="mono flex flex-wrap gap-x-4 gap-y-1 text-sm text-text-2">
+              {event.meetingId && <span><span className="text-text-3">ID </span><span className="select-all break-all">{event.meetingId}</span></span>}
+              {event.meetingPass && <span><span className="text-text-3">Passcode </span><span className="select-all break-all">{event.meetingPass}</span></span>}
             </p>
           )}
           {event.location && <p className="flex items-start gap-2 text-sm text-text-2"><Icon name="pin" className="mt-0.5 size-4 shrink-0 text-text-3" /><span className="break-words"><Linked text={event.location} /></span></p>}

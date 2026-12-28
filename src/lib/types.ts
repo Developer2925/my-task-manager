@@ -114,5 +114,9 @@ export interface EventView {
   colorId?: string;
   meeting?: import("./eventProps").Meeting;
   meetingUrl?: string;
+  meetingId?: string;
+  meetingPass?: string;
   timeUnset?: import("./eventProps").TimeUnset;
+  cancelled?: boolean;
+  hostOther?: boolean;
 }
