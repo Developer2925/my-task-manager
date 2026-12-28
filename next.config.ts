@@ -9,6 +9,8 @@ const nextConfig: NextConfig = {
       },
     },
   },
+  // Baked into the page so it can tell when the server has moved to a newer deploy.
+  env: { NEXT_PUBLIC_BUILD_ID: (process.env.VERCEL_GIT_COMMIT_SHA ?? "dev").slice(0, 12) },
   poweredByHeader: false,
   devIndicators: false,
   async headers() {

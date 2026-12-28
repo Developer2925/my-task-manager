@@ -1,6 +1,9 @@
 "use client";
+import Link from "next/link";
 import { useMemo, useState } from "react";
 import { Button } from "@/components/ui/Button";
+import { Card } from "./Card";
+import { UpdateCard } from "./UpdateCard";
 import { SettingsSkeleton } from "@/components/skeleton/SettingsSkeleton";
 import { SignOut } from "@/components/shell/SignOut";
 import { TimePicker } from "@/components/ui/TimePicker";
@@ -25,13 +28,6 @@ const ERR: Record<string, string> = {
   oauth_google: "Google rejected the request. Check the client ID, secret and redirect URI in Google Cloud.",
 };
 
-const Card = ({ id, title, hint, action, children, flush }: { id?: string; title: string; hint?: string; action?: React.ReactNode; children: React.ReactNode; flush?: boolean }) => (
-  <section id={id} aria-label={title} className="flex scroll-mt-8 flex-col gap-3 rounded-card bg-surface py-4 shadow-1">
-    <header className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2 px-4"><div className="min-w-48 flex-1"><h2 className="text-base leading-[22px] font-semibold">{title}</h2>{hint && <p className="text-xs leading-4 text-text-2">{hint}</p>}</div>{action}</header>
-    <div className={flush ? "" : "flex flex-col gap-3 px-4"}>{children}</div>
-  </section>
-);
-
 async function patchMe(body: unknown, ok = "Saved") {
   try { await api("/api/me", "PATCH", body); await refresh("/api/me"); toast(ok); } catch (e) { toast((e as Error).message); }
 }
@@ -44,31 +40,40 @@ function applyTheme(t: Theme) {
   setTimeout(() => root.classList.remove("theme-fade"), 220);
 }
 
-export function SettingsView() {
+export type SettingsTab = "app" | "work";
+
+const TABS: { tab: SettingsTab; href: string; label: string }[] = [{ tab: "app", href: "/settings", label: "App" }, { tab: "work", href: "/settings/work", label: "Work sheet" }];
+
+/** Two screens under one nav item: the app itself, and the work sheet. Real links, so each has its own address. */
+export function SettingsView({ tab }: { tab: SettingsTab }) {
   const { data: me } = useMe();
   const [err] = useState(() => { if (typeof window === "undefined") return ""; const e = new URLSearchParams(window.location.search).get("error"); return e ? (ERR[e] ?? ERR.oauth) : ""; });
   if (!me) return <SettingsSkeleton />;
-  const exp = (k: string, f: string, month?: boolean) => <a key={k + f} href={`/api/export?kind=${k}&format=${f}${month ? `&month=${new Date().toISOString().slice(0, 7)}` : ""}`} className="press inline-flex h-9 items-center rounded-control border border-edge bg-surface px-4 text-sm font-medium whitespace-nowrap hover:bg-hover">Export {f.toUpperCase()}</a>;
   return (
     <div className="mx-auto flex max-w-[1180px] flex-col gap-4 lg:h-[calc(100dvh-48px)]">
       <header className="page-head flex items-center justify-between gap-3"><h1 className="text-2xl leading-[30px] font-semibold">Settings</h1><div className="md:hidden"><SignOut /></div></header>
+      <nav aria-label="Settings sections" className="flex gap-0.5 rounded-control bg-hover p-1 md:w-60">
+        {TABS.map((t) => <Link key={t.tab} href={t.href} aria-current={t.tab === tab ? "page" : undefined} className={cn("press flex h-7 flex-1 items-center justify-center rounded-md px-3 text-sm whitespace-nowrap pointer-coarse:h-9", t.tab === tab ? "bg-surface font-medium shadow-1" : "text-text-2 hover:text-text")}>{t.label}</Link>)}
+      </nav>
       {err && <p role="alert" className="rounded-control bg-accent-tint px-3 py-2 text-sm text-accent-text">{err}</p>}
       <div className="grid items-start gap-4 lg:min-h-0 lg:flex-1 lg:grid-cols-[minmax(0,1fr)_380px] lg:grid-rows-[minmax(0,1fr)] lg:items-stretch">
         <div className="no-native-scroll -m-2 flex min-w-0 flex-col gap-4 p-2 lg:h-full lg:overflow-y-auto lg:[&>*]:shrink-0">
-          <Accounts me={me} />
-          <PayForm me={me} />
-          <PlacesForm me={me} />
+          {tab === "app" ? <><Accounts me={me} /><UpdateCard /></> : <><PayForm me={me} /><PlacesForm me={me} /></>}
         </div>
         <div className="no-native-scroll -m-2 flex min-w-0 flex-col gap-4 p-2 lg:h-full lg:overflow-y-auto lg:[&>*]:shrink-0">
-          <Appearance me={me} />
-          <PushCard />
-          <WorkDefaults me={me} />
-          <Card title="Your data">
-            {([["tasks", "Tasks", false], ["work", "Work, this month", true]] as const).map(([k, l, mo]) => <div key={k} className="flex flex-wrap items-center justify-between gap-2"><span className="text-sm">{l}</span><span className="flex gap-2">{exp(k, "csv", mo)}{exp(k, "json", mo)}</span></div>)}
-          </Card>
+          {tab === "app" ? <><Appearance me={me} /><PushCard /><DataCard /></> : <WorkDefaults me={me} />}
         </div>
       </div>
     </div>
+  );
+}
+
+function DataCard() {
+  const exp = (k: string, f: string, month?: boolean) => <a key={k + f} href={`/api/export?kind=${k}&format=${f}${month ? `&month=${new Date().toISOString().slice(0, 7)}` : ""}`} className="press inline-flex h-9 items-center rounded-control border border-edge bg-surface px-4 text-sm font-medium whitespace-nowrap hover:bg-hover">Export {f.toUpperCase()}</a>;
+  return (
+    <Card title="Your data">
+      {([["tasks", "Tasks", false], ["work", "Work, this month", true]] as const).map(([k, l, mo]) => <div key={k} className="flex flex-wrap items-center justify-between gap-2"><span className="text-sm">{l}</span><span className="flex gap-2">{exp(k, "csv", mo)}{exp(k, "json", mo)}</span></div>)}
+    </Card>
   );
 }
 

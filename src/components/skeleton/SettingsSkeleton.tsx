@@ -7,6 +7,7 @@ const Fields = ({ n }: { n: number }) => (
 export function SettingsSkeleton() {
   return (
     <PageSkeleton label="settings" title="Settings" actions={<Bone className="h-9 w-24 rounded-control md:hidden" />}>
+      <Bone className="h-9 w-full rounded-control md:w-60" />
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_380px]">
         <div className="flex min-w-0 flex-col gap-4">
           <SkeletonCard className="gap-0 px-0">

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { eventBody, mePatch, taskPatch, workPut } from "./schemas";
+import { eventBody, mePatch, notificationsDelete, taskPatch, workPut } from "./schemas";
 import { chipStyle, parseHex } from "./palette";
 
 const ev = { accountId: "a".repeat(24), calendarId: "primary", title: "Clinic", allDay: false, start: "2026-12-18T09:00", end: "2026-12-18T10:00" };
@@ -65,5 +65,15 @@ describe("commute", () => {
   it("fare setting is bounded", () => {
     const f = (v: unknown) => mePatch.safeParse({ settings: { commuteFare: v } }).success;
     expect([f(210), f(0), f(-5), f(50_001)]).toEqual([true, true, false, false]);
+  });
+});
+
+describe("notificationsDelete", () => {
+  it("takes 1 to 100 ids and nothing else", () => {
+    expect(notificationsDelete.safeParse({ ids: ["a".repeat(24)] }).success).toBe(true);
+    expect(notificationsDelete.safeParse({ ids: [] }).success).toBe(false);
+    expect(notificationsDelete.safeParse({ ids: Array(101).fill("a".repeat(24)) }).success).toBe(false);
+    expect(notificationsDelete.safeParse({ ids: ["a".repeat(24)], all: true }).success).toBe(false);
+    expect(notificationsDelete.safeParse({ ids: ["x".repeat(41)] }).success).toBe(false);
   });
 });

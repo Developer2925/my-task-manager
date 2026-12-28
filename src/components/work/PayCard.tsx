@@ -2,6 +2,7 @@
 import { fmtHM } from "@/lib/dates";
 import { money } from "@/lib/client/util";
 import { roundMoney, type PayCfg, type Summary } from "@/lib/hours";
+import Link from "next/link";
 import { Icon } from "@/components/ui/Icon";
 import { estimateDeductions } from "@/lib/tax";
 
@@ -45,7 +46,7 @@ export function PayCard({ sum, cfg, monthLabel, asOf }: { sum: Summary; cfg: Pay
       {dd && (
         <div>
           <h3 className="font-medium">Deductions and take-home</h3>
-          <p className="text-xs text-text-3">Rough figures from the rates in Settings. Income tax is withholding on the taxable amount (pay minus social insurance). Your payslip is the real number.</p>
+          <p className="text-xs text-text-3">Rough figures from the rates in <Link href="/settings/work" className="underline underline-offset-2 hover:text-text">Work sheet settings</Link>. Income tax is withholding on the taxable amount (pay minus social insurance). Your payslip is the real number.</p>
           <table className="mt-2 w-full text-sm">
             <tbody>
               <tr className="border-t border-hairline"><td className="py-2.5">Taxable pay</td><td className="w-28 mono text-right">{m(p.total)}</td></tr>

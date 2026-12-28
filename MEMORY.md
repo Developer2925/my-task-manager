@@ -166,3 +166,14 @@ Scope read: `api/cron/alerts`, `lib/cron.ts`, `lib/deliver.ts`, `lib/alertStore.
 - Known limit (Low, accepted): a push endpoint moves to whichever user subscribes it last. The endpoint URL is a secret the browser generates, and a hijacker has to supply their own keys, so the old device can only lose pushes, not leak them.
 - Known limit: alerts follow edits made in this app. An event moved or deleted directly in Google Calendar keeps its old alert until it fires.
 - Not covered: real delivery on a phone, Brevo sender verification, cron-job.org setup, iOS Home Screen install, rate limiting of `/api/cron/alerts` (secret is 256 bits).
+### 2026-12-28 — inline audit, update prompt + zoom lock (diff-scoped, no agents)
+Scope read: `api/version` (public GET), `lib/version.ts`, `UpdatePrompt`, `NoZoom`, viewport/CSS zoom lock, `next.config.ts` build id.
+- No finding. `/api/version` takes no input, reads no data, returns a 12-char commit id with `no-store`. The id is not a secret (it only reveals which deploy is live). The prompt only reloads the page, it navigates nowhere else and renders no server text.
+- Accepted trade-off: zoom is locked at the user's request, which fails WCAG 1.4.4 for people who need to enlarge text. Revisit with an in-app text size setting if the app is shared.
+- Not covered: behaviour on real phones. Unknown-id builds (no `VERCEL_GIT_COMMIT_SHA`) never show the prompt.
+### 2026-12-28 — inline audit, update card, settings split, notification delete (diff-scoped, no agents)
+Scope read: `api/notifications/delete` (new), `notificationsDelete` schema, `NotificationsView`, `lib/client/update.ts`, `UpdateCard`, settings split routes.
+- No finding. The delete route sits behind `route()` (session + same-origin check), takes a strict body of 1 to 100 string ids, validates each with `oid`, and deletes only `{ userId: uid, _id: $in }`. Another user's id matches nothing, so there is no IDOR and no delete-all. Test: `notificationsDelete` in `schemas.test.ts` (empty, over 100, extra keys, long ids).
+- The update store keeps only the previous build id in `localStorage` (not a secret). Notification titles render as React text, so no HTML injection. Settings tabs add no input and no new API.
+- Accepted: deletes are permanent with no undo. Rows hold alert text only.
+- Not covered: touch long press on a real phone, rate limiting of the delete route.

@@ -263,6 +263,11 @@ html::-webkit-scrollbar { display: none; }
 @keyframes sheen { to { transform: translateX(100%); } }
 @media (prefers-reduced-motion: reduce) { .skeleton::after { animation: none; } }
 
+/* Indeterminate progress: a short bar slides across the track. Still when the user asks for less. */
+.indeterminate { animation: slide 1.2s ease-in-out infinite; }
+@keyframes slide { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
+@media (prefers-reduced-motion: reduce) { .indeterminate { animation: none; transform: translateX(80%); } }
+
 /* On phones <main> is the scroller, so a dialog locks it instead of the body. */
 html[data-lock] main { overflow: hidden; }
 

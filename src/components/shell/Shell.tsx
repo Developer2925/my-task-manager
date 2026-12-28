@@ -6,6 +6,7 @@ import { Icon, type IconName } from "@/components/ui/Icon";
 import { Logo } from "@/components/ui/Logo";
 import { Toaster } from "@/components/ui/Toast";
 import { SignOut } from "./SignOut";
+import { UpdatePrompt } from "./UpdatePrompt";
 import { ClickFX } from "@/components/fx/ClickFX";
 import { useMe, useNotifications } from "@/lib/client/api";
 import { cn } from "@/lib/client/util";
@@ -90,8 +91,9 @@ export function Shell({ children }: { children: React.ReactNode }) {
     <MotionConfig reducedMotion="user">
       <ClickFX />
       <Sidebar path={path} unread={unread} />
-      <main className="min-h-dvh max-md:h-dvh max-md:overflow-y-auto max-md:overscroll-none px-4 pt-0 pb-[calc(88px+env(safe-area-inset-bottom))] md:ml-[232px] md:px-8 md:pt-0 md:pb-12">{children}</main>
+      <main className="min-h-dvh max-md:h-dvh max-md:overflow-y-auto max-md:overscroll-none px-4 pt-0 pb-[calc(128px+env(safe-area-inset-bottom))] md:ml-[232px] md:px-8 md:pt-0 md:pb-12">{children}</main>
       <TabBar path={path} unread={unread} />
+      <UpdatePrompt />
       <Toaster />
     </MotionConfig>
   );

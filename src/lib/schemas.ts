@@ -157,3 +157,6 @@ const expenseShape = {
 };
 export const expenseBody = z.strictObject(expenseShape);
 export const expensePatch = z.strictObject(expenseShape).partial();
+
+/** Delete chosen notifications. Ids only: there is no "delete everything" shortcut. */
+export const notificationsDelete = z.strictObject({ ids: z.array(z.string().max(40)).min(1).max(100) });
