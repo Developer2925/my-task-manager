@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { privateProps, readProps, safeUrl, needsMeet } from "./eventProps";
+import { privateProps, readProps, safeUrl, needsMeet, skipAbsentClears } from "./eventProps";
 import { fromWire, timesError, toWire } from "./eventTime";
 import { eventBody } from "./schemas";
 
@@ -101,6 +101,13 @@ describe("meeting properties", () => {
     expect(c("1")).toBe(true);
     expect(c("yes")).toBeUndefined();
     expect(readProps({ allDay: false }).cancelled).toBeUndefined();
+  });
+  it("a clear is sent only for a property the event already has", () => {
+    const props = { taskyMeeting: "person", taskyMeetingUrl: null, taskyHost: null, taskyColor: null };
+    expect(skipAbsentClears(props, { taskyHost: "other" })).toEqual({ taskyMeeting: "person", taskyHost: null });
+    expect(skipAbsentClears(props, undefined)).toEqual({ taskyMeeting: "person" });
+    expect(skipAbsentClears({ taskyMeetingUrl: null }, {})).toBeUndefined();
+    expect(skipAbsentClears(undefined, { a: "1" })).toBeUndefined();
   });
   it("host is stored for Meet only and cleared with null", () => {
     expect(privateProps({ meeting: "meet", hostOther: true }, false)).toMatchObject({ taskyHost: "other" });

@@ -3,7 +3,7 @@ import { open, seal } from "./crypto";
 import { Account, type IAccount } from "./models";
 import { HttpError } from "./guard";
 import { randomUUID } from "node:crypto";
-import { needsMeet, privateProps, readProps, type EventExtras, type Meeting, type TimeUnset } from "./eventProps";
+import { needsMeet, privateProps, readProps, skipAbsentClears, type EventExtras, type Meeting, type TimeUnset } from "./eventProps";
 import type { HydratedDocument, Types } from "mongoose";
 
 const AUTH = "https://accounts.google.com/o/oauth2/v2/auth";
@@ -157,14 +157,14 @@ export interface EventInput extends EventExtras {
   remindMin?: number | null;
 }
 
-function toGoogle(i: EventInput, patch = false) {
+function toGoogle(i: EventInput, patch = false, existing?: Record<string, string>) {
   const o: Record<string, unknown> = {};
   if (i.title !== undefined) o.summary = i.title;
   if (i.description !== undefined) o.description = i.description;
   if (i.location !== undefined) o.location = i.location;
   // Google only knows its eleven colours, so a custom hex is stored as a private property and the Google colour is cleared.
   if (i.colorId !== undefined) o.colorId = i.colorId && /^\d+$/.test(i.colorId) ? i.colorId : null;
-  const priv = privateProps(i, patch);
+  const priv = patch ? skipAbsentClears(privateProps(i, true), existing) : privateProps(i, false);
   if (priv) o.extendedProperties = { private: priv };
   if (needsMeet(i)) o.conferenceData = { createRequest: { requestId: randomUUID(), conferenceSolutionKey: { type: "hangoutsMeet" } } };
   if (i.remindMin != null) o.reminders = { useDefault: false, overrides: [{ method: "popup", minutes: i.remindMin }] };
@@ -193,8 +193,12 @@ async function inCalendarZone(a: AccDoc, calId: string, i: EventInput): Promise<
 }
 export const insertEvent = async (a: AccDoc, calId: string, i: EventInput) =>
   norm(a, calId, await g<GEvent>(a, `/calendars/${enc(calId)}/events${MEET_QS}`, { method: "POST", body: JSON.stringify(toGoogle(await inCalendarZone(a, calId, i))) }));
-export const patchEvent = async (a: AccDoc, calId: string, id: string, i: EventInput) =>
-  norm(a, calId, await g<GEvent>(a, `/calendars/${enc(calId)}/events/${enc(id)}${MEET_QS}`, { method: "PATCH", body: JSON.stringify(toGoogle(await inCalendarZone(a, calId, i), true)) }));
+export async function patchEvent(a: AccDoc, calId: string, id: string, i: EventInput) {
+  // Read the event first: only properties it really has are cleared.
+  const cur = await g<GEvent>(a, `/calendars/${enc(calId)}/events/${enc(id)}`);
+  const body = toGoogle(await inCalendarZone(a, calId, i), true, cur.extendedProperties?.private);
+  return norm(a, calId, await g<GEvent>(a, `/calendars/${enc(calId)}/events/${enc(id)}${MEET_QS}`, { method: "PATCH", body: JSON.stringify(body) }));
+}
 export const deleteEvent = (a: AccDoc, calId: string, id: string) => g<void>(a, `/calendars/${enc(calId)}/events/${enc(id)}`, { method: "DELETE" });
 
 export async function findAccount(userId: Types.ObjectId, id: string): Promise<AccDoc> {

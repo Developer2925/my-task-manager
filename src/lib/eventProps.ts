@@ -50,6 +50,13 @@ export function privateProps(i: EventExtras, patch: boolean): Record<string, str
   return Object.keys(out).length ? out : undefined;
 }
 
+/** Google can refuse to clear a private property the event never had, so a clear is kept only where the property exists. */
+export function skipAbsentClears(props: Record<string, string | null> | undefined, existing: Record<string, string> | undefined): Record<string, string | null> | undefined {
+  if (!props) return undefined;
+  const out = Object.fromEntries(Object.entries(props).filter(([k, v]) => v !== null || (existing && k in existing)));
+  return Object.keys(out).length ? out : undefined;
+}
+
 /** A Meet link is created only when the event has none yet, so saving again never makes a second one. */
 export const needsMeet = (i: { meeting?: Meeting | null; meetingUrl?: string | null; hostOther?: boolean | null }) => i.meeting === "meet" && !i.meetingUrl && !i.hostOther;
 
