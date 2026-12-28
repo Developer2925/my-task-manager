@@ -2,6 +2,7 @@ import { env } from "./env";
 import { open, seal } from "./crypto";
 import { Account, type IAccount } from "./models";
 import { HttpError } from "./guard";
+import { isHex } from "./palette";
 import type { HydratedDocument, Types } from "mongoose";
 
 const AUTH = "https://accounts.google.com/o/oauth2/v2/auth";
@@ -116,7 +117,10 @@ export interface AppEvent {
   link?: string;
   colorId?: string;
 }
-type GEvent = { id: string; summary?: string; description?: string; location?: string; start: { date?: string; dateTime?: string }; end: { date?: string; dateTime?: string }; htmlLink?: string; status?: string; colorId?: string };
+type GEvent = { id: string; summary?: string; description?: string; location?: string; start: { date?: string; dateTime?: string }; end: { date?: string; dateTime?: string }; htmlLink?: string; status?: string; extendedProperties?: { private?: Record<string, string> }; colorId?: string };
+
+// Anyone who can edit the event can write this property, so it is checked again on the way out.
+const hexOf = (v: unknown) => (isHex(v) ? v.toLowerCase() : undefined);
 
 const norm = (a: AccDoc, calId: string, e: GEvent): AppEvent => ({
   id: e.id,
@@ -129,7 +133,7 @@ const norm = (a: AccDoc, calId: string, e: GEvent): AppEvent => ({
   start: e.start.date ?? e.start.dateTime ?? "",
   end: e.end.date ?? e.end.dateTime ?? "",
   link: e.htmlLink,
-  colorId: e.colorId,
+  colorId: hexOf(e.extendedProperties?.private?.taskyColor) ?? e.colorId,
 });
 
 export interface EventInput {
@@ -144,12 +148,16 @@ export interface EventInput {
   colorId?: string | null; // null clears the colour back to the calendar default
 }
 
-function toGoogle(i: EventInput) {
+function toGoogle(i: EventInput, patch = false) {
   const o: Record<string, unknown> = {};
   if (i.title !== undefined) o.summary = i.title;
   if (i.description !== undefined) o.description = i.description;
   if (i.location !== undefined) o.location = i.location;
-  if (i.colorId !== undefined) o.colorId = i.colorId;
+  if (i.colorId !== undefined) {
+    // Google only knows its eleven colours, so a custom hex is stored as a private property and the Google colour is cleared.
+    if (isHex(i.colorId)) { o.colorId = null; o.extendedProperties = { private: { taskyColor: i.colorId.toLowerCase() } }; }
+    else { o.colorId = i.colorId; if (patch) o.extendedProperties = { private: { taskyColor: null } }; } // null deletes the property
+  }
   if (i.remindMin != null) o.reminders = { useDefault: false, overrides: [{ method: "popup", minutes: i.remindMin }] };
   if (i.start !== undefined && i.end !== undefined && i.allDay !== undefined) {
     const pt = (v: string) => (i.allDay ? { date: v.slice(0, 10) } : { dateTime: v.length === 16 ? `${v}:00` : v, ...(i.timeZone ? { timeZone: i.timeZone } : {}) });
@@ -176,7 +184,7 @@ async function inCalendarZone(a: AccDoc, calId: string, i: EventInput): Promise<
 export const insertEvent = async (a: AccDoc, calId: string, i: EventInput) =>
   norm(a, calId, await g<GEvent>(a, `/calendars/${enc(calId)}/events`, { method: "POST", body: JSON.stringify(toGoogle(await inCalendarZone(a, calId, i))) }));
 export const patchEvent = async (a: AccDoc, calId: string, id: string, i: EventInput) =>
-  norm(a, calId, await g<GEvent>(a, `/calendars/${enc(calId)}/events/${enc(id)}`, { method: "PATCH", body: JSON.stringify(toGoogle(await inCalendarZone(a, calId, i))) }));
+  norm(a, calId, await g<GEvent>(a, `/calendars/${enc(calId)}/events/${enc(id)}`, { method: "PATCH", body: JSON.stringify(toGoogle(await inCalendarZone(a, calId, i), true)) }));
 export const deleteEvent = (a: AccDoc, calId: string, id: string) => g<void>(a, `/calendars/${enc(calId)}/events/${enc(id)}`, { method: "DELETE" });
 
 export async function findAccount(userId: Types.ObjectId, id: string): Promise<AccDoc> {

@@ -14,6 +14,7 @@ import { parseQuick } from "@/lib/quickadd";
 import { TaskDialog } from "./TaskDialog";
 import { useCompleter } from "./Completion";
 import { reasonLabel } from "@/lib/completion";
+import { isHex } from "@/lib/palette";
 import type { EventView, Status, TaskView } from "@/lib/types";
 import { TodaySkeleton } from "@/components/skeleton/TodaySkeleton";
 
@@ -47,7 +48,7 @@ function EventLine({ e, me, day }: { e: EventView; me: ReturnType<typeof useMe>[
   return (
     <div className="flex items-center gap-3">
       <span className="mono w-14 shrink-0 text-xs text-text-2">{day ?? (e.allDay ? "All day" : e.start.slice(11, 16))}</span>
-      <span className="size-2 shrink-0 rounded-full" style={{ background: e.colorId ? `var(--ev-${e.colorId})` : `var(--acc-${a?.color ?? 1})` }} />
+      <span className="size-2 shrink-0 rounded-full" style={{ background: isHex(e.colorId) ? e.colorId : e.colorId ? `var(--ev-${e.colorId})` : `var(--acc-${a?.color ?? 1})` }} />
       <span className="min-w-0 flex-1 truncate text-sm">{e.title}</span>
       {day && !e.allDay && <span className="mono shrink-0 text-xs text-text-3">{e.start.slice(11, 16)}</span>}
     </div>

@@ -37,7 +37,7 @@ export function EventTip({ tip, me, pop, onEnter, onLeave }: { tip: Tip | null; 
         <span className="size-2 shrink-0 rounded-full" style={{ background: `var(--acc-${acct?.color ?? 1})` }} />
         <span className="truncate">{cal?.summary ?? "Calendar"}{acct ? ` · ${acct.email}` : ""}</span>
       </p>
-      <p className="text-xs text-text-3">Click to edit</p>
+      <p className="text-xs text-text-3">Click to open</p>
       </div>
     </Panel>
   );

@@ -9,6 +9,7 @@ import { useEvents, useMe } from "@/lib/client/api";
 import { cn, nowHM, todayIn } from "@/lib/client/util";
 import { EventDialog, type EventPreset } from "./EventDialog";
 import { DayCard } from "./DayCard";
+import { EventPreview } from "./EventPreview";
 import { EventTip, type Tip } from "./EventTip";
 import { usePopover } from "@/components/ui/Popover";
 import { chipStyle } from "@/lib/palette";
@@ -64,6 +65,7 @@ export function CalendarView() {
 
   const { data, isLoading } = useEvents(days[0], days[days.length - 1], !!me);
   const [edit, setEdit] = useState<EventView | null>(null);
+  const [preview, setPreview] = useState<EventView | null>(null);
   const [preset, setPreset] = useState<EventPreset | undefined>();
   const [open, setOpen] = useState(false);
   const [range, setRange] = useState<{ from: string; to: string | null } | null>(null);
@@ -131,7 +133,8 @@ export function CalendarView() {
   const newEventInRange = () => { setEdit(null); setPreset({ date: lo, endDate: hi, allDay: span > 1 }); setOpen(true); };
   const newTaskInRange = () => { setTaskPreset({ due: hi, sched: true, allDay: true, sDate: lo, eDate: hi }); setTaskOpen(true); };
   const openNew = (p?: EventPreset) => { setEdit(null); setPreset(p ?? { date: anchor }); setOpen(true); };
-  const openEvent = (e: EventView) => { setEdit(e); setOpen(true); };
+  const openEvent = (e: EventView) => setPreview(e);
+  const editEvent = (e: EventView) => { setPreview(null); setEdit(e); setOpen(true); };
 
   const goto = (d: string) => { setCur(d); setMiniShift(0); };
   const now = nowHM(tz);
@@ -139,7 +142,7 @@ export function CalendarView() {
 
   if (!me) return <CalendarSkeleton />;
   return (
-    <div className="mx-auto flex max-w-[1400px] flex-col gap-4">
+    <div className="mx-auto flex max-w-[1400px] flex-col gap-4 lg:h-[calc(100dvh-48px)]">
       <header className="page-head flex flex-wrap items-center gap-2">
         <h1 className="mr-2 text-2xl leading-[30px] font-semibold">Calendar</h1>
         <Button onClick={() => goto(today)}>Today</Button>
@@ -148,12 +151,12 @@ export function CalendarView() {
         <Segmented<Mode> label="View" value={mode} onChange={setMode} options={[{ value: "day", label: "Day" }, { value: "week", label: "Week" }, { value: "month", label: "Month" }]} />
         <Button variant="primary" onClick={() => openNew()}>New event</Button>
       </header>
-      <div className="grid items-start gap-4 lg:grid-cols-[224px_minmax(0,1fr)]">
-        <aside className="flex flex-col gap-4">
+      <div className="grid items-start gap-4 lg:min-h-0 lg:flex-1 lg:grid-cols-[224px_minmax(0,1fr)] lg:items-stretch">
+        <aside className="no-native-scroll -m-2 flex flex-col gap-4 p-2 lg:h-full lg:overflow-y-auto lg:[&>*]:shrink-0">
           <div className="rounded-card bg-surface p-3 shadow-1 lg:rounded-none lg:bg-transparent lg:p-0 lg:shadow-none"><MiniMonth anchor={anchor} today={today} weekStart={weekStart} shift={miniShift} setShift={setMiniShift} onPick={goto} accounts={me?.accounts ?? []} onEvent={openEvent} onAdd={(d) => openNew({ date: d })} inView={(d) => d >= days[0] && d <= days[days.length - 1] && mode !== "month"} /></div>
           <div className="hidden lg:block"><Calendars accounts={me?.accounts ?? []} /></div>
         </aside>
-        <div className="flex min-w-0 flex-col gap-3">
+        <div className={cn("no-native-scroll -m-2 flex min-w-0 flex-col gap-3 p-2 lg:h-full", mode === "month" ? "lg:overflow-y-auto lg:[&>*]:shrink-0" : "lg:min-h-0")}>
           {range ? (
             <div role="region" aria-label="Selected dates" className="flex flex-wrap items-center gap-2 rounded-card bg-surface px-4 py-3 shadow-2">
               <p className="mr-auto text-sm"><span className="font-medium">{range.to && range.to !== range.from ? `${short(lo)} to ${short(hi)}` : short(lo)}</span> <span className="text-text-3">{range.to ? `${span} ${span === 1 ? "day" : "days"}` : "Click another date to make a range"}</span></p>
@@ -182,7 +185,7 @@ export function CalendarView() {
               </div>
             </div>
           ) : (
-            <div className="overflow-hidden rounded-card bg-surface shadow-1">
+            <div className="overflow-hidden rounded-card bg-surface shadow-1 lg:flex lg:min-h-0 lg:flex-1 lg:flex-col">
               <div className="grid border-b border-hairline" style={{ gridTemplateColumns: `3.5rem repeat(${days.length}, minmax(0,1fr))` }}>
                 <span />
                 {days.map((d) => <button key={d} type="button" onClick={() => pick(d)} aria-pressed={inRange(d)} className={cn("press flex flex-col items-center gap-1 py-2 text-xs text-text-2", inRange(d) && "bg-accent-tint")}>{dm(d, { weekday: "short" })}<span className={cn("mono flex size-8 items-center justify-center rounded-full text-base font-semibold", d === today ? "bg-accent text-white" : "text-text")}>{Number(d.slice(8))}</span></button>)}
@@ -193,7 +196,7 @@ export function CalendarView() {
                   {days.map((d) => <div key={d} className="flex min-h-7 flex-col gap-0.5 border-l border-hairline p-0.5">{(byDay.get(d) ?? []).filter((e) => e.allDay).map((e) => <button key={e.id} type="button" {...tipFor(e)} onClick={() => openEvent(e)} className="truncate rounded-control px-2 py-0.5 text-left text-xs font-medium" style={chipStyle(e.colorId, color(e.accountId))}>{e.title}</button>)}</div>)}
                 </div>
               )}
-              <Scroll className="max-h-[calc(100dvh-17rem)] min-h-80" startAt={8 * HOUR - 8}>
+              <Scroll className="max-h-[calc(100dvh-17rem)] min-h-80 lg:max-h-none lg:flex-1" startAt={8 * HOUR - 8}>
                 <div className="relative grid" style={{ gridTemplateColumns: `3.5rem repeat(${days.length}, minmax(0,1fr))`, height: 24 * HOUR }}>
                   <div>{Array.from({ length: 24 }, (_, h) => <div key={h} style={{ height: HOUR }} className="mono -translate-y-2 pr-2 text-right text-xs leading-4 text-text-3">{h ? `${pad(h)}:00` : ""}</div>)}</div>
                   {days.map((d) => {
@@ -238,6 +241,7 @@ export function CalendarView() {
         </div>
       </div>
       <EventTip tip={tip} me={me} pop={tipPop} onEnter={keep} onLeave={hide} />
+      <EventPreview event={preview} onClose={() => setPreview(null)} onEdit={editEvent} />
       <EventDialog event={edit} preset={preset} open={open} onClose={() => { setOpen(false); setRange(null); }} />
       <TaskDialog task={null} open={taskOpen} preset={taskPreset} onClose={() => { setTaskOpen(false); setRange(null); }} />
     </div>

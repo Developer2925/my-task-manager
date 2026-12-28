@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { DATE_RE, MONTH_RE, TIME_RE } from "./dates";
-import { EVENT_COLOR_IDS } from "./palette";
+import { EVENT_COLOR_IDS, HEX_RE } from "./palette";
 import { REASON_IDS } from "./completion";
 import { CATEGORY_IDS, EXPENSE_STATUS_IDS } from "./expenses";
 
@@ -130,7 +130,8 @@ export const eventBody = z.strictObject({
   start: z.string().min(8).max(40),
   end: z.string().min(8).max(40),
   timeZone: z.string().max(64).optional(),
-  colorId: z.enum(EVENT_COLOR_IDS).nullable().optional(),
+  // one of Google's eleven ids, or a custom "#rrggbb" (kept in an extended property, see google.ts)
+  colorId: z.union([z.enum(EVENT_COLOR_IDS), z.string().regex(HEX_RE)]).nullable().optional(),
 });
 export const eventPatch = eventBody.omit({ accountId: true, calendarId: true }).partial();
 

@@ -104,7 +104,7 @@ function EventForm({ me, event, preset, onClose }: { me: Me; event: EventView | 
           <Field label="Ends">{(id) => <DatePicker id={id} value={f.eDate} min={f.sDate} onChange={(v) => set("eDate", v)} />}</Field>
           {!f.allDay ? <Field label="End time">{(id) => <TimePicker id={id} value={f.eTime} onChange={(v) => set("eTime", v)} />}</Field> : <span />}
         </div>
-        <div className="flex flex-col gap-1.5"><p className="text-xs font-medium text-text-2">Colour</p><ColorPicker label="Event colour" value={f.colorId} onChange={(v) => set("colorId", v)} defaultColor={acct?.color ?? 1} /><p className="text-xs text-text-3">Saved to Google Calendar. Without one, the account colour is used.</p></div>
+        <div className="flex flex-col gap-1.5"><p className="text-xs font-medium text-text-2">Colour</p><ColorPicker custom label="Event colour" value={f.colorId} onChange={(v) => set("colorId", v)} defaultColor={acct?.color ?? 1} /><p className="text-xs text-text-3">Saved to Google Calendar. Without one, the account colour is used. A custom colour shows in this app only; Google Calendar itself keeps its default.</p></div>
         <Field label="Location">{(id) => <Input id={id} value={f.location} onChange={(e) => set("location", e.target.value)} maxLength={300} />}</Field>
         <Field label="Description">{(id) => <Textarea id={id} value={f.description} onChange={(e) => set("description", e.target.value)} maxLength={5000} />}</Field>
         {splitLinks(f.description).some((x) => x.url) && (

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { eventBody, mePatch, taskPatch, workPut } from "./schemas";
-import { chipStyle } from "./palette";
+import { chipStyle, parseHex } from "./palette";
 
 const ev = { accountId: "a".repeat(24), calendarId: "primary", title: "Clinic", allDay: false, start: "2026-12-18T09:00", end: "2026-12-18T10:00" };
 
@@ -19,6 +19,23 @@ describe("colours", () => {
     expect(chipStyle(null, 2).color).toBe("var(--acc-2)");
     expect(chipStyle("99", 2).color).toBe("var(--acc-2)");
     expect(chipStyle("9", 2).color).toBe("var(--ev-9)");
+  });
+});
+
+describe("custom hex colours", () => {
+  it("events accept #rrggbb only", () => {
+    for (const c of ["#1a2b3c", "#FFAA00"]) expect(eventBody.safeParse({ ...ev, colorId: c }).success).toBe(true);
+    for (const c of ["#12345", "#1234567", "#gggggg", "1a2b3c", "red", "url(x)", "#1a2b3c;x"]) expect(eventBody.safeParse({ ...ev, colorId: c }).success).toBe(false);
+  });
+  it("tasks stay on the eleven presets", () => expect(taskPatch.safeParse({ color: "#1a2b3c" }).success).toBe(false));
+  it("parseHex cleans typed input", () => {
+    expect(parseHex("#ABC")).toBe("#aabbcc");
+    expect(parseHex(" 1a2b3c ")).toBe("#1a2b3c");
+    for (const v of ["", "#12", "#12345", "zzzzzz", "#1a2b3c4"]) expect(parseHex(v)).toBeNull();
+  });
+  it("chip uses the hex, never an unvalidated string", () => {
+    expect(chipStyle("#1a2b3c", 2).color).toContain("#1a2b3c");
+    expect(chipStyle("#zz", 2).color).toBe("var(--acc-2)");
   });
 });
 
