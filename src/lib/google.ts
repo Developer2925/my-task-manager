@@ -170,9 +170,10 @@ export function toGoogle(i: EventInput, patch = false, existing?: Record<string,
   const priv = patch ? skipAbsentClears(privateProps(i, true), existing) : privateProps(i, false);
   if (priv) o.extendedProperties = { private: priv };
   if (needsMeet(i)) o.conferenceData = { createRequest: { requestId: randomUUID(), conferenceSolutionKey: { type: "hangoutsMeet" } } };
-  // A new event would otherwise get the calendar's default reminders. Alerts live in this app, so none unless a task asked for one.
+  // The calendar's default reminders would fire on top of this app's alerts, so turn them off on create and on every save.
+  // Patch merges objects, so overrides someone set in Google stay.
   if (i.remindMin != null) o.reminders = { useDefault: false, overrides: [{ method: "popup", minutes: i.remindMin }] };
-  else if (!patch) o.reminders = { useDefault: false };
+  else o.reminders = { useDefault: false };
   if (i.start !== undefined && i.end !== undefined && i.allDay !== undefined) {
     const pt = (v: string) => (i.allDay ? { date: v.slice(0, 10) } : { dateTime: v.length === 16 ? `${v}:00` : v, ...(i.timeZone ? { timeZone: i.timeZone } : {}) });
     o.start = pt(i.start);

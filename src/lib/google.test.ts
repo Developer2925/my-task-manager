@@ -8,7 +8,8 @@ describe("Google event body: reminders", () => {
   it("a task reminder is still sent as a popup override", () => {
     expect(toGoogle({ title: "x", remindMin: 10 }).reminders).toEqual({ useDefault: false, overrides: [{ method: "popup", minutes: 10 }] });
   });
-  it("editing an existing event leaves its reminders alone", () => {
-    expect(toGoogle({ title: "x" }, true).reminders).toBeUndefined();
+  it("editing an existing event also drops the calendar's default reminders, never custom ones", () => {
+    // PATCH merges objects: useDefault:false stays off the overrides, so reminders set in Google survive.
+    expect(toGoogle({ title: "x" }, true).reminders).toEqual({ useDefault: false });
   });
 });
