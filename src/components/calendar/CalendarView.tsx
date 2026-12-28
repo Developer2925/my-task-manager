@@ -178,7 +178,7 @@ export function CalendarView() {
                   return (
                     <div key={d} onClick={() => pick(d)} className={cn("min-h-24 cursor-pointer p-1", inRange(d) ? "bg-accent-tint" : dim ? "bg-page" : "bg-surface")}>
                       <button type="button" aria-pressed={inRange(d)} aria-label={`Select ${short(d)}`} className={cn("press mono flex size-6 items-center justify-center rounded-full text-xs", d === today ? "bg-accent text-white" : dim ? "text-text-3" : "", (d === lo || d === hi) && d !== today && "ring-2 ring-accent")}>{Number(d.slice(8))}</button>
-                      {ev.slice(0, 3).map((e) => <button key={e.id + d} type="button" {...tipFor(e)} onClick={(ev) => { ev.stopPropagation(); openEvent(e); }} className={`mt-0.5 block w-full truncate rounded px-1 text-left text-xs ${e.cancelled ? "line-through opacity-60" : ""}`} style={chipStyle(e.colorId, color(e.accountId))}>{e.allDay ? "" : `${e.start.slice(11, 16)} `}{e.title}</button>)}
+                      {ev.slice(0, 3).map((e) => <button key={e.id + d} type="button" {...tipFor(e)} onClick={(ev) => { ev.stopPropagation(); openEvent(e); }} className={`mt-0.5 block w-full truncate rounded px-1 text-left text-xs ${e.cancelled ? "line-through opacity-60" : e.done ? "opacity-60" : ""}`} style={chipStyle(e.colorId, color(e.accountId))}>{e.done && <Icon name="check" size={12} className="mr-0.5 inline align-[-1px]" />}{e.allDay ? "" : `${e.start.slice(11, 16)} `}{e.title}</button>)}
                       {ev.length > 3 && <p className="px-1 text-xs text-text-3">+{ev.length - 3} more</p>}
                     </div>
                   );
@@ -194,7 +194,7 @@ export function CalendarView() {
               {days.some((d) => (byDay.get(d) ?? []).some((e) => e.allDay)) && (
                 <div className="grid border-b border-hairline" style={{ gridTemplateColumns: `3.5rem repeat(${days.length}, minmax(0,1fr))` }}>
                   <span className="py-1 pr-2 text-right text-xs text-text-3">All day</span>
-                  {days.map((d) => <div key={d} className="flex min-h-7 flex-col gap-0.5 border-l border-hairline p-0.5">{(byDay.get(d) ?? []).filter((e) => e.allDay).map((e) => <button key={e.id} type="button" {...tipFor(e)} onClick={() => openEvent(e)} className={`truncate rounded-control px-2 py-0.5 text-left text-xs font-medium ${e.cancelled ? "line-through opacity-60" : ""}`} style={chipStyle(e.colorId, color(e.accountId))}>{e.title}</button>)}</div>)}
+                  {days.map((d) => <div key={d} className="flex min-h-7 flex-col gap-0.5 border-l border-hairline p-0.5">{(byDay.get(d) ?? []).filter((e) => e.allDay).map((e) => <button key={e.id} type="button" {...tipFor(e)} onClick={() => openEvent(e)} className={`truncate rounded-control px-2 py-0.5 text-left text-xs font-medium ${e.cancelled ? "line-through opacity-60" : e.done ? "opacity-60" : ""}`} style={chipStyle(e.colorId, color(e.accountId))}>{e.done && <Icon name="check" size={12} className="mr-0.5 inline align-[-1px]" />}{e.title}</button>)}</div>)}
                 </div>
               )}
               <Scroll className="max-h-[calc(100dvh-17rem)] min-h-80 lg:max-h-none lg:flex-1" startAt={8 * HOUR - 8}>
@@ -217,12 +217,12 @@ export function CalendarView() {
                               {/* The time never shrinks and never cuts mid-line; a long title is clamped with an ellipsis instead. */}
                               {short ? (
                                 <>
-                                  <span className={`min-w-0 flex-1 truncate font-medium ${s.e.cancelled ? "line-through opacity-60" : ""}`}>{s.e.title}</span>
+                                  <span className={`min-w-0 flex-1 truncate font-medium ${s.e.cancelled ? "line-through opacity-60" : s.e.done ? "opacity-60" : ""}`}>{s.e.done && <Icon name="check" size={12} className="mr-0.5 inline align-[-1px]" />}{s.e.title}</span>
                                   <span className="mono shrink-0">{st}</span>
                                 </>
                               ) : (
                                 <span className="@container flex w-full min-w-0 flex-col">
-                                  <span className={`font-medium break-words ${s.e.cancelled ? "line-through opacity-60" : ""}`} style={{ display: "-webkit-box", WebkitBoxOrient: "vertical", WebkitLineClamp: Math.max(1, Math.floor((h - 24) / 16)), overflow: "hidden" }}>{s.e.title}</span>
+                                  <span className={`font-medium break-words ${s.e.cancelled ? "line-through opacity-60" : s.e.done ? "opacity-60" : ""}`} style={{ display: "-webkit-box", WebkitBoxOrient: "vertical", WebkitLineClamp: Math.max(1, Math.floor((h - 24) / 16)), overflow: "hidden" }}>{s.e.done && <Icon name="check" size={12} className="mr-0.5 inline align-[-1px]" />}{s.e.title}</span>
                                   <span className="mono whitespace-nowrap"><span className="@[5.5rem]:hidden">{st}</span><span className="hidden @[5.5rem]:inline">{timeLabel(s.e)}</span></span>
                                 </span>
                               )}

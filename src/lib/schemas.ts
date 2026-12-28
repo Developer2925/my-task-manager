@@ -140,7 +140,8 @@ export const eventBody = z.strictObject({
   meetingPass: z.string().trim().max(64).nullable().optional(),
   timeUnset: z.enum(["all", "end"]).nullable().optional(),
   hostOther: z.boolean().nullable().optional(), // Meet only: someone else hosts
-  cancelled: z.boolean().nullable().optional(), // kept in a private event property
+  cancelled: z.boolean().nullable().optional(),
+  done: z.boolean().nullable().optional(), // marked as done; kept in a private event property // kept in a private event property
 });
 export const eventPatch = eventBody.omit({ accountId: true, calendarId: true }).partial();
 

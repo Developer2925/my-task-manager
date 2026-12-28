@@ -3,7 +3,9 @@ import { Button } from "@/components/ui/Button";
 import { Dialog } from "@/components/ui/Dialog";
 import { Icon } from "@/components/ui/Icon";
 import { Linked } from "@/components/ui/Linked";
-import { useMe } from "@/lib/client/api";
+import { useState } from "react";
+import { api, refresh, useMe } from "@/lib/client/api";
+import { toast } from "@/components/ui/Toast";
 import type { EventView } from "@/lib/types";
 import { when } from "./EventTip";
 import { MeetingIcon, meetingLabel } from "./Meeting";
@@ -11,15 +13,29 @@ import { MeetingIcon, meetingLabel } from "./Meeting";
 /** Read-only view of a saved event. Edit hands it to the edit dialog. */
 export function EventPreview({ event, onClose, onEdit }: { event: EventView | null; onClose: () => void; onEdit: (e: EventView) => void }) {
   const { data: me } = useMe();
+  const [busy, setBusy] = useState(false);
   const acct = me?.accounts.find((a) => a.id === event?.accountId);
   const cal = acct?.calendars.find((c) => c.calId === event?.calendarId);
   // A calendar we can't see is treated as editable, so the API stays the one that refuses.
   const canEdit = !cal || cal.accessRole === "owner" || cal.accessRole === "writer";
+  async function toggleDone(e: EventView) {
+    setBusy(true);
+    try {
+      await api(`/api/events/${e.accountId}/${encodeURIComponent(e.calendarId)}/${encodeURIComponent(e.id)}`, "PATCH", { done: !e.done });
+      await refresh("/api/events");
+      onClose();
+    } catch (err) {
+      toast((err as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
   return (
     <Dialog open={!!event} onClose={onClose} title="Event">
       {event && (
         <div className="flex flex-col gap-3">
           <p className={`text-lg leading-6 font-semibold break-words ${event.cancelled ? "text-text-3 line-through" : ""}`}>{event.title}</p>
+          {event.done && <p><span className="inline-flex items-center gap-1 rounded bg-hover px-1.5 py-0.5 text-xs font-medium text-text-2"><Icon name="check" size={12} />Done</span></p>}
           {event.cancelled && <p><span className="rounded bg-hover px-1.5 py-0.5 text-xs font-medium text-text-2">Cancelled</span></p>}
           <p className="mono text-sm text-text-2">{when(event)}</p>
           {event.meeting && (
@@ -42,6 +58,7 @@ export function EventPreview({ event, onClose, onEdit }: { event: EventView | nu
           </p>
           <div className="flex items-center gap-2">
             {canEdit && <Button variant="primary" onClick={() => onEdit(event)}><Icon name="edit" />Edit</Button>}
+            {canEdit && !event.cancelled && <Button variant="secondary" disabled={busy} onClick={() => toggleDone(event)}><Icon name="check" />{event.done ? "Mark not done" : "Mark done"}</Button>}
             <Button variant="ghost" onClick={onClose}>Close</Button>
           </div>
         </div>

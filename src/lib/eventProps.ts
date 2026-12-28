@@ -30,6 +30,7 @@ export interface EventExtras {
   meetingPass?: string | null;
   timeUnset?: TimeUnset | null;
   cancelled?: boolean | null;
+  done?: boolean | null;
   hostOther?: boolean | null; // Meet only: someone else hosts, so no link is created
 }
 
@@ -46,6 +47,7 @@ export function privateProps(i: EventExtras, patch: boolean): Record<string, str
   if (i.timeUnset !== undefined) p.taskyTime = i.timeUnset === "all" ? "none" : i.timeUnset === "end" ? "noend" : null;
   if (i.meeting !== undefined || i.hostOther !== undefined) p.taskyHost = i.meeting === "meet" && i.hostOther ? "other" : null;
   if (i.cancelled !== undefined) p.taskyCancelled = i.cancelled ? "1" : null;
+  if (i.done !== undefined) p.taskyDone = i.done ? "1" : null;
   const out = Object.fromEntries(Object.entries(p).filter(([, v]) => patch || v !== null));
   return Object.keys(out).length ? out : undefined;
 }
@@ -63,7 +65,7 @@ export const needsMeet = (i: { meeting?: Meeting | null; meetingUrl?: string | n
 type Raw = { allDay: boolean; hangoutLink?: string; extendedProperties?: { private?: Record<string, string> } };
 
 /** Read the properties back. Anyone who can edit the event can write them, so each value is checked. */
-export function readProps(e: Raw): { colorId?: string; meeting?: Meeting; meetingUrl?: string; meetingId?: string; meetingPass?: string; timeUnset?: TimeUnset; cancelled?: true; hostOther?: true } {
+export function readProps(e: Raw): { colorId?: string; meeting?: Meeting; meetingUrl?: string; meetingId?: string; meetingPass?: string; timeUnset?: TimeUnset; cancelled?: true; done?: true; hostOther?: true } {
   const p = e.extendedProperties?.private ?? {};
   const stored = MEETINGS.find((m) => m === p.taskyMeeting);
   const meet = safeUrl(e.hangoutLink);
@@ -72,5 +74,5 @@ export function readProps(e: Raw): { colorId?: string; meeting?: Meeting; meetin
   const pasted = hasLink(meeting) ? safeUrl(p.taskyMeetingUrl) : undefined;
   const meetingUrl = meeting === "meet" ? (pasted ?? meet) : pasted;
   const timeUnset = p.taskyTime === "none" && e.allDay ? "all" : p.taskyTime === "noend" && !e.allDay ? "end" : undefined;
-  return { colorId: isHex(p.taskyColor) ? p.taskyColor.toLowerCase() : undefined, meeting, meetingUrl, meetingId: hasLink(meeting) ? short(p.taskyMeetingId) : undefined, meetingPass: hasLink(meeting) ? short(p.taskyMeetingPass) : undefined, timeUnset, cancelled: p.taskyCancelled === "1" ? true : undefined, hostOther: meeting === "meet" && p.taskyHost === "other" ? true : undefined };
+  return { colorId: isHex(p.taskyColor) ? p.taskyColor.toLowerCase() : undefined, meeting, meetingUrl, meetingId: hasLink(meeting) ? short(p.taskyMeetingId) : undefined, meetingPass: hasLink(meeting) ? short(p.taskyMeetingPass) : undefined, timeUnset, cancelled: p.taskyCancelled === "1" ? true : undefined, done: p.taskyDone === "1" ? true : undefined, hostOther: meeting === "meet" && p.taskyHost === "other" ? true : undefined };
 }

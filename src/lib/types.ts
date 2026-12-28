@@ -118,5 +118,6 @@ export interface EventView {
   meetingPass?: string;
   timeUnset?: import("./eventProps").TimeUnset;
   cancelled?: boolean;
+  done?: boolean;
   hostOther?: boolean;
 }

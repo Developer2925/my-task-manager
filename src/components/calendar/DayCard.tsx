@@ -31,7 +31,7 @@ export function DayCard({ day, pos, pop, accounts, onClose, onEvent, onAdd }: { 
               <button type="button" onClick={() => onEvent(e)} className="press flex w-full items-start gap-2 rounded-control px-1.5 py-1 text-left text-sm hover:bg-hover">
                 <span className="mt-1.5 size-2 shrink-0 rounded-full" style={{ background: `var(--acc-${accounts.find((a) => a.id === e.accountId)?.color ?? 1})` }} />
                 <span className="min-w-0 flex-1">
-                  <span className={`block break-words ${e.cancelled ? "text-text-3 line-through" : ""}`}>{e.title}</span>
+                  <span className={`block break-words ${e.cancelled ? "text-text-3 line-through" : e.done ? "text-text-3" : ""}`}>{e.done && <Icon name="check" size={12} className="mr-0.5 inline align-[-1px]" />}{e.title}</span>
                   <span className="mono block text-xs text-text-3">{timeLabel(e)}</span>
                 </span>
               </button>

@@ -96,6 +96,21 @@ describe("meeting properties", () => {
     expect(privateProps({ cancelled: false }, true)).toEqual({ taskyCancelled: null });
     expect(privateProps({}, true)).toBeUndefined();
   });
+  it("done is stored as a flag and cleared with null", () => {
+    expect(privateProps({ done: true }, false)).toEqual({ taskyDone: "1" });
+    expect(privateProps({ done: false }, false)).toBeUndefined();
+    expect(privateProps({ done: false }, true)).toEqual({ taskyDone: null });
+  });
+  it("done is read back only for the exact flag", () => {
+    const d = (v: string) => readProps({ allDay: false, extendedProperties: { private: { taskyDone: v } } }).done;
+    expect(d("1")).toBe(true);
+    expect(d("true")).toBeUndefined();
+    expect(readProps({ allDay: false }).done).toBeUndefined();
+  });
+  it("schema takes a boolean done only", () => {
+    expect(eventBody.safeParse({ ...ev, done: true }).success).toBe(true);
+    expect(eventBody.safeParse({ ...ev, done: "1" }).success).toBe(false);
+  });
   it("cancelled is read back only for the exact flag", () => {
     const c = (v: string) => readProps({ allDay: false, extendedProperties: { private: { taskyCancelled: v } } }).cancelled;
     expect(c("1")).toBe(true);

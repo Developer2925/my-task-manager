@@ -123,6 +123,7 @@ export interface AppEvent {
   meetingPass?: string;
   timeUnset?: TimeUnset;
   cancelled?: boolean;
+  done?: boolean;
   hostOther?: boolean;
 }
 type GEvent = { id: string; summary?: string; description?: string; location?: string; start: { date?: string; dateTime?: string }; end: { date?: string; dateTime?: string }; htmlLink?: string; hangoutLink?: string; status?: string; extendedProperties?: { private?: Record<string, string> }; colorId?: string };

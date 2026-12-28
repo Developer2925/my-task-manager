@@ -34,6 +34,7 @@ export function EventTip({ tip, me, pop, onEnter, onLeave }: { tip: Tip | null; 
       <div className="flex min-h-0 flex-col gap-1.5 overflow-y-auto p-3">
       <p className={`text-sm leading-5 font-semibold break-words ${e.cancelled ? "text-text-3 line-through" : ""}`}>{e.title}</p>
       {e.cancelled && <p className="text-xs font-medium text-text-2">Cancelled</p>}
+      {e.done && <p className="flex items-center gap-1 text-xs font-medium text-text-2"><Icon name="check" size={12} />Done</p>}
       <p className="mono text-xs text-text-2">{when(e)}</p>
       {e.meeting && <p className="flex items-center gap-1.5 text-xs text-text-2"><MeetingIcon kind={e.meeting} size={14} />{meetingLabel(e.meeting)}</p>}
       {e.location && <p className="flex items-start gap-1.5 text-xs text-text-2"><Icon name="pin" className="mt-0.5 size-3.5 shrink-0 text-text-3" /><span className="break-words"><Linked text={e.location} /></span></p>}
