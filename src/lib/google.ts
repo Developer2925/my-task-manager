@@ -160,7 +160,7 @@ export interface EventInput extends EventExtras {
   remindMin?: number | null;
 }
 
-function toGoogle(i: EventInput, patch = false, existing?: Record<string, string>) {
+export function toGoogle(i: EventInput, patch = false, existing?: Record<string, string>) {
   const o: Record<string, unknown> = {};
   if (i.title !== undefined) o.summary = i.title;
   if (i.description !== undefined) o.description = i.description;
@@ -170,7 +170,9 @@ function toGoogle(i: EventInput, patch = false, existing?: Record<string, string
   const priv = patch ? skipAbsentClears(privateProps(i, true), existing) : privateProps(i, false);
   if (priv) o.extendedProperties = { private: priv };
   if (needsMeet(i)) o.conferenceData = { createRequest: { requestId: randomUUID(), conferenceSolutionKey: { type: "hangoutsMeet" } } };
+  // A new event would otherwise get the calendar's default reminders. Alerts live in this app, so none unless a task asked for one.
   if (i.remindMin != null) o.reminders = { useDefault: false, overrides: [{ method: "popup", minutes: i.remindMin }] };
+  else if (!patch) o.reminders = { useDefault: false };
   if (i.start !== undefined && i.end !== undefined && i.allDay !== undefined) {
     const pt = (v: string) => (i.allDay ? { date: v.slice(0, 10) } : { dateTime: v.length === 16 ? `${v}:00` : v, ...(i.timeZone ? { timeZone: i.timeZone } : {}) });
     o.start = pt(i.start);
