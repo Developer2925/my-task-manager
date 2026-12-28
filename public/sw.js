@@ -9,7 +9,7 @@ self.addEventListener("push", (e) => {
   const body = typeof d.body === "string" ? d.body.slice(0, 240) : "";
   // Only same-site paths: a payload can never send a tap to another origin. Browsers read a backslash as a slash, so "/\evil.test" is refused too.
   const url = typeof d.url === "string" && /^\/(?![\/\\])/.test(d.url) ? d.url : "/notifications";
-  e.waitUntil(self.registration.showNotification(title, { body, icon: "/icons/icon-192.png", badge: "/icons/icon-192.png", data: { url } }));
+  e.waitUntil(self.registration.showNotification(title, { body, icon: "/icons/icon-192.png", badge: "/icons/badge-96.png", data: { url } }));
 });
 
 self.addEventListener("notificationclick", (e) => {

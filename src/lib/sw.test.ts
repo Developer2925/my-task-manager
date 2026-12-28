@@ -25,6 +25,9 @@ describe("service worker push", () => {
   it.each(["https://evil.test", "//evil.test", "/\\evil.test", "javascript:alert(1)", 5, undefined])("falls back for %s", (url) => {
     expect(pushed({ title: "T", body: "B", url }).opts.data.url).toBe("/notifications");
   });
+  it("uses the white-on-transparent badge Android needs for the status bar", () => {
+    expect((pushed({ title: "T", body: "B" }).opts as unknown as { badge: string }).badge).toBe("/icons/badge-96.png");
+  });
   it("clips long text and defaults the title", () => {
     const n = pushed({ body: "x".repeat(1000) });
     expect(n.title).toBe("My Task Manager");
