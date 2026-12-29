@@ -288,3 +288,29 @@ main > * > :nth-child(2) { --i: 1; } main > * > :nth-child(3) { --i: 2; } main >
 /* Failsafe: if the script never ends the intro (hydration error), the overlay still goes away after 4 s. */
 @keyframes introGuard { to { opacity: 0; visibility: hidden; } }
 .intro-guard { animation: introGuard 200ms linear 4s forwards; }
+
+/* Sidebar collapse: labels fade back in as it opens; tooltips and the edge switch. */
+@keyframes railLabel { from { opacity: 0; } }
+.rail-label { white-space: nowrap; }
+[data-moved] .rail-label { animation: railLabel 120ms linear; }
+.tip-host { position: relative; }
+.rail-edge.tip-host { position: absolute; }
+.tip {
+  position: absolute; top: 50%; left: calc(100% + 12px); z-index: 50;
+  padding: 4px 8px; border-radius: 6px; background: var(--ink); color: var(--on-ink);
+  font-size: 12px; font-weight: 500; line-height: 16px; white-space: nowrap; pointer-events: none;
+  opacity: 0; visibility: hidden; transform: translate(-4px, -50%);
+  transition: opacity 150ms var(--ease-out), transform 150ms var(--ease-out), visibility 0s linear 150ms;
+}
+.tip-host:focus-visible > .tip { opacity: 1; visibility: visible; transform: translate(0, -50%); transition-delay: 0s; }
+@media (hover: hover) {
+  .tip-host:hover > .tip { opacity: 1; visibility: visible; transform: translate(0, -50%); transition-delay: 300ms; }
+  html[data-tip-warm] .tip-host:hover > .tip { transition-delay: 0s; }
+}
+/* The edge: a line that darkens under the pointer, with a chip that says it can be clicked. */
+.rail-edge:focus-visible { outline: none; }
+.rail-edge::before { content: ""; position: absolute; inset: 0 auto 0 3px; width: 2px; background: var(--edge); opacity: 0; transition: opacity 120ms ease; }
+.rail-chip { background: var(--surface); border-color: color-mix(in srgb, var(--edge) 45%, transparent); color: var(--text-2); transition: background-color 120ms ease, color 120ms ease, border-color 120ms ease; }
+.rail-edge:hover::before, .rail-edge:focus-visible::before { opacity: 0.6; }
+.rail-edge:hover .rail-chip, .rail-edge:focus-visible .rail-chip { background: var(--ink); border-color: var(--ink); color: var(--on-ink); }
+.rail-edge:focus-visible .rail-chip { outline: 2px solid var(--accent); outline-offset: 2px; }

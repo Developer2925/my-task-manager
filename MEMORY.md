@@ -192,3 +192,9 @@ Scope read: `lib/intro.ts` (flag cookie), sign-in callback and dev login (set th
 - Fixed while building (robustness, not a vuln): the server-rendered overlay could cover the app for good if hydration failed. A CSS-only failsafe now hides it after 4 s. A strict-mode cleanup also ended the intro early; cleanup now only cancels.
 - Accepted: the page content is hidden by a `data-intro` attribute set from script; if the script died mid-intro the content would stay hidden until a reload.
 - Not covered: phone layout (no sidebar logo, so it fades and lifts instead of flying), dark theme, a real Google sign-in, other pages with more than 6 top-level blocks (they stagger only the first 6).
+
+### 2026-12-29 — inline audit, collapsible sidebar (diff-scoped, no agents)
+Scope read: `lib/sidebar.ts` (new cookie), `(app)/layout` (reads it), `Shell`, `Tip`, `SignOut`, `UpdatePrompt`, sidebar CSS.
+- No finding. The `sidebar` cookie is a UI preference: the server only compares it with `closed` and never echoes it, the client writes one of two fixed strings, and the layout still checks the session first. Account emails in tooltips are rendered as React text (escaped). No new route, input or dependency. Test first: `lib/sidebar.test.ts`.
+- Accepted: the cookie is readable by script and not `Secure`, like `theme`. It carries no data.
+- Not covered: the signed-in app (checked on a temporary preview page with fake data, then removed), tablet touch at 768px and up, the sign-in intro with a collapsed sidebar (it lifts and fades instead of flying to the logo).
