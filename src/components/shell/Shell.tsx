@@ -10,10 +10,12 @@ import { SignOut } from "./SignOut";
 import { UpdatePrompt } from "./UpdatePrompt";
 import { Intro } from "./Intro";
 import { Tip, tipHost } from "./Tip";
+import { QuickAdd } from "./QuickAdd";
 import { ClickFX } from "@/components/fx/ClickFX";
 import { refresh, useMe, useNotifications } from "@/lib/client/api";
 import { cn } from "@/lib/client/util";
 import { sidebarCookie } from "@/lib/sidebar";
+import { hasQuickAdd } from "@/lib/quickadd";
 
 const NAV: { href: string; label: string; icon: IconName }[] = [
   { href: "/today", label: "Today", icon: "sun" },
@@ -112,6 +114,7 @@ function TabBar({ path, unread }: { path: string; unread: number }) {
 
 export function Shell({ children, intro = false, collapsed: initial = false }: { children: React.ReactNode; intro?: boolean; collapsed?: boolean }) {
   const path = usePathname();
+  const fab = hasQuickAdd(path);
   const [playing, setPlaying] = useState(intro); // read once: a later refresh of the layout must not cut the intro short
   const unread = useNotifications(true).data?.unread ?? 0;
   const [collapsed, setCollapsed] = useState(initial);
@@ -132,8 +135,10 @@ export function Shell({ children, intro = false, collapsed: initial = false }: {
       {/* display: contents, so the width variable reaches the sidebar, the page and the update banner without adding a box. */}
       <div className="contents" data-moved={moved || undefined} style={{ "--sidebar": collapsed ? "64px" : "232px" } as React.CSSProperties}>
       <Sidebar path={path} unread={unread} collapsed={collapsed} onToggle={toggle} />
-      <main className="min-h-dvh max-md:h-dvh max-md:overflow-y-auto max-md:overscroll-none px-4 pt-0 pb-[calc(128px+env(safe-area-inset-bottom))] md:ml-[var(--sidebar)] md:transition-[margin-left] md:duration-200 md:ease-out md:px-8 md:pt-0 md:pb-12">{children}</main>
+      {/* Phones: the extra bottom space lets the last row scroll clear of the quick add button. */}
+      <main className={cn("min-h-dvh max-md:h-dvh max-md:overflow-y-auto max-md:overscroll-none px-4 pt-0 md:ml-[var(--sidebar)] md:transition-[margin-left] md:duration-200 md:ease-out md:px-8 md:pt-0 md:pb-12", fab ? "pb-[calc(152px+env(safe-area-inset-bottom))]" : "pb-[calc(128px+env(safe-area-inset-bottom))]")}>{children}</main>
       <TabBar path={path} unread={unread} />
+      {fab && <QuickAdd key={path} />}
       <UpdatePrompt />
       </div>
       <Toaster />

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseQuick } from "./quickadd";
+import { hasQuickAdd, parseQuick } from "./quickadd";
 
 const fri = new Date(2026, 11, 18); // Fri 18 Dec 2026
 
@@ -15,5 +15,14 @@ describe("parseQuick", () => {
   it("leaves plain text alone", () => {
     const q = parseQuick("Order gloves and masks", fri);
     expect(q).toEqual({ title: "Order gloves and masks", labels: [], priority: "normal", due: null, dueTime: null });
+  });
+});
+
+describe("hasQuickAdd", () => {
+  it("shows on the task, calendar and work pages", () => {
+    for (const p of ["/today", "/tasks", "/calendar", "/work"]) expect(hasQuickAdd(p)).toBe(true);
+  });
+  it("stays off the other pages and lookalike paths", () => {
+    for (const p of ["/expenses", "/notifications", "/settings", "/settings/work", "/", "/login", "/tasksx"]) expect(hasQuickAdd(p)).toBe(false);
   });
 });

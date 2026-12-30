@@ -44,3 +44,6 @@ export function parseQuick(input: string, today: Date): Quick {
   if (due === null && dueTime) due = ymd(today);
   return { title: s.replace(/\s+/g, " ").trim(), labels: [...new Set(labels)], priority, due, dueTime };
 }
+
+/** Pages that carry the floating quick add button. */
+export const hasQuickAdd = (path: string): boolean => ["/today", "/tasks", "/calendar", "/work"].some((p) => path === p || path.startsWith(`${p}/`));
