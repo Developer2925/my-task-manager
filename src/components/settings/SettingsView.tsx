@@ -17,6 +17,7 @@ import { usePush, type PushState } from "@/lib/client/push";
 import { cn, deviceTz, uid } from "@/lib/client/util";
 import { NO_PAY, type PayCfg } from "@/lib/hours";
 import type { AccountView, Block, Me, Theme } from "@/lib/types";
+import { syncBars } from "@/components/fx/ThemeBars";
 
 const ERR: Record<string, string> = {
   denied: "Google sign-in was cancelled. Nothing was added.",
@@ -37,6 +38,7 @@ function applyTheme(t: Theme) {
   root.classList.add("theme-fade");
   root.dataset.theme = t;
   document.cookie = `theme=${t}; path=/; max-age=31536000; samesite=lax`;
+  syncBars();
   setTimeout(() => root.classList.remove("theme-fade"), 220);
 }
 

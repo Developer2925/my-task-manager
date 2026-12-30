@@ -198,3 +198,9 @@ Scope read: `lib/sidebar.ts` (new cookie), `(app)/layout` (reads it), `Shell`, `
 - No finding. The `sidebar` cookie is a UI preference: the server only compares it with `closed` and never echoes it, the client writes one of two fixed strings, and the layout still checks the session first. Account emails in tooltips are rendered as React text (escaped). No new route, input or dependency. Test first: `lib/sidebar.test.ts`.
 - Accepted: the cookie is readable by script and not `Secure`, like `theme`. It carries no data.
 - Not covered: the signed-in app (checked on a temporary preview page with fake data, then removed), tablet touch at 768px and up, the sign-in intro with a collapsed sidebar (it lifts and fades instead of flying to the logo).
+
+### 2026-12-30 — inline audit, quick add button and Android bar colour (diff-scoped, no agents)
+Scope read: `shell/QuickAdd`, `fx/ThemeBars`, `lib/themeColor`, `lib/quickadd` (`hasQuickAdd`), `Shell`, `app/layout`, `SettingsView` (theme switch).
+- No finding. Quick add only opens the existing task and event dialogs, so it adds no route, input or permission; the server checks are unchanged. ThemeBars writes one of two constant colours into the theme-color tags. No new dependency. Tests first: `lib/quickadd.test.ts`, `lib/themeColor.test.ts`.
+- Also changed: `theme_color` is gone from the manifest, so Android's bottom bar follows the phone's light or dark mode instead of staying light (test first: `app/manifest.test.ts`). The bottom bar follows the phone, not the in-app theme.
+- Not covered: the signed-in app (temporary preview page with fake data, then removed), a real Android phone, saving a task or event from the new button.
